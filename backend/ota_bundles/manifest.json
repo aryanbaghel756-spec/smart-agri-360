@@ -1,4 +1,4 @@
 {
-  "version": "1.0.4",
-  "notes": "Play-Store-style Update Available modal with live progress bar + What is New + Stay Logged In"
+  "version": "1.0.6",
+  "notes": "OTA SHA-256 checksum verified + 60s timeout + Play-Store-style updater ready!"
 }

@@ -11,6 +11,8 @@ const config: CapacitorConfig = {
   plugins: {
     CapacitorUpdater: {
       autoUpdate: 'off',
+      httpsOnly: false,
+      responseTimeout: 60,
     },
   },
 };

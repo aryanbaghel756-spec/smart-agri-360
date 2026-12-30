@@ -2,7 +2,7 @@ import { Capacitor, PluginListenerHandle } from '@capacitor/core';
 import { CapacitorUpdater } from '@capgo/capacitor-updater';
 import { CLOUD_API_BASE_URL, getApiBaseUrl } from './api';
 
-export const NATIVE_BASE_VERSION = '1.0.4';
+export const NATIVE_BASE_VERSION = '1.0.6';
 
 interface OtaManifestResponse {
   latest_version: string;
@@ -18,6 +18,7 @@ export interface AvailableOtaUpdate {
   latestVersion: string;
   notes: string;
   bundleUrl: string;
+  sha256: string;
   updateAvailable: boolean;
 }
 
@@ -90,6 +91,7 @@ export async function checkOtaManifest(): Promise<AvailableOtaUpdate> {
     latestVersion: manifest.latest_version,
     notes: manifest.notes || 'Bug fixes and UI improvements.',
     bundleUrl: `${origin}${manifest.bundle_path}?v=${encodeURIComponent(manifest.latest_version)}`,
+    sha256: manifest.sha256 || '',
     updateAvailable: manifest.update_available,
   };
 }
@@ -98,6 +100,9 @@ export async function downloadAndApplyOtaUpdate(
   update: AvailableOtaUpdate,
   onProgress?: (percent: number) => void
 ): Promise<string> {
+  if (!update.sha256) {
+    throw new Error('Server OTA manifest missing SHA-256 checksum.');
+  }
   let handle: PluginListenerHandle | undefined;
   try {
     handle = await CapacitorUpdater.addListener('updaterEvent', (event) => {
@@ -110,6 +115,7 @@ export async function downloadAndApplyOtaUpdate(
     const downloaded = await CapacitorUpdater.download({
       url: update.bundleUrl,
       version: update.latestVersion,
+      checksum: update.sha256,
     });
 
     onProgress?.(100);
