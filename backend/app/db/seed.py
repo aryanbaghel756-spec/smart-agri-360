@@ -2,8 +2,10 @@ import json
 
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.security import hash_password
-from app.models.models import CropProfile, Device, DeviceSettings, ZoneCropAssignment
+from app.models.models import CropProfile, Device, DeviceSettings, Farm, User, ZoneCropAssignment
+from app.services.otp_service import normalize_phone
 
 
 SEED_CROPS = [
@@ -169,5 +171,37 @@ def seed_initial_data(db: Session) -> None:
                 probe_connected=False,
             )
         )
+
+    # Optional env-configured owner account auto-restored if ephemeral disk resets
+    if settings.default_farmer_phone.strip() and len(settings.default_farmer_pin.strip()) >= 4:
+        try:
+            owner_phone = normalize_phone(settings.default_farmer_phone)
+        except Exception:
+            owner_phone = settings.default_farmer_phone.strip()
+
+        owner = db.query(User).filter(User.phone == owner_phone).first()
+        if not owner:
+            owner = User(
+                full_name=settings.default_farmer_name.strip() or "Farmer",
+                phone=owner_phone,
+                password_hash=hash_password(settings.default_farmer_pin.strip()),
+                preferred_lang="en",
+            )
+            db.add(owner)
+            db.flush()
+
+        farm = db.query(Farm).filter(Farm.user_id == owner.id).first()
+        if not farm:
+            farm = Farm(
+                user_id=owner.id,
+                name=settings.default_farm_name.strip() or "Smart Agri Farm",
+                location=settings.default_farm_location.strip() or "India",
+            )
+            db.add(farm)
+            db.flush()
+
+        sa360 = db.query(Device).filter(Device.device_uid == "SA360-001").first()
+        if sa360 and sa360.farm_id is None:
+            sa360.farm_id = farm.id
 
     db.commit()

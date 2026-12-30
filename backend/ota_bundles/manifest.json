@@ -1,4 +1,4 @@
-﻿{
-  "version": "1.0.2",
-  "notes": "Mobile header safe-area fix and visible Cloud/LAN Server Switcher"
+{
+  "version": "1.0.3",
+  "notes": "Persistent mobile login across OTA updates + Cloud relay + Postgres ready"
 }

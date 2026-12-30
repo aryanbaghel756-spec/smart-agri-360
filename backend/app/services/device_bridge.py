@@ -152,13 +152,22 @@ class DeviceBridge:
 
             def on_connect(cli, _userdata, _flags, reason_code, _properties=None):
                 logger.info("MQTT connected: %s", reason_code)
-                cli.subscribe("smartagri/+/telemetry", qos=1)
-                cli.subscribe("smartagri/+/status", qos=1)
+                print(f"[MQTT] Connected to {settings.mqtt_broker_host} (rc={reason_code})")
+                if settings.mqtt_cloud_relay:
+                    cli.subscribe("smartagri/+/commands", qos=1)
+                else:
+                    cli.subscribe("smartagri/+/telemetry", qos=1)
+                    cli.subscribe("smartagri/+/status", qos=1)
 
             def on_message(_cli, _userdata, msg):
                 try:
-                    if msg.topic.endswith("/telemetry"):
-                        self._ingest_json(msg.payload.decode("utf-8"))
+                    raw = msg.payload.decode("utf-8")
+                    if msg.topic.endswith("/commands") and settings.mqtt_cloud_relay:
+                        if self._serial_conn is not None and self._serial_conn.is_open:
+                            self._serial_conn.write((raw.strip() + "\n").encode("utf-8"))
+                            print(f"[CloudRelay] Forwarded command -> {settings.serial_port}: {raw.strip()}")
+                    elif msg.topic.endswith("/telemetry") and not settings.mqtt_cloud_relay:
+                        self._ingest_json(raw)
                 except Exception as exc:
                     logger.warning("Invalid MQTT payload: %s", exc)
 
@@ -169,6 +178,14 @@ class DeviceBridge:
             self._mqtt_client = client
         except Exception as exc:
             logger.warning("MQTT bridge disabled/unavailable: %s", exc)
+
+    def _relay_telemetry_to_cloud(self, uid: str, json_payload: str) -> None:
+        if not settings.mqtt_cloud_relay or self._mqtt_client is None:
+            return
+        try:
+            self._mqtt_client.publish(f"smartagri/{uid}/telemetry", json_payload, qos=0)
+        except Exception as exc:
+            print(f"[CloudRelay] Publish failed: {exc}")
 
     def _start_serial(self) -> None:
         def reader_loop() -> None:
@@ -200,7 +217,9 @@ class DeviceBridge:
                     if line.startswith("{"):
                         self._ingest_json(line)
                         self._last_serial_ingest = now
-                        print(f"[SerialBridge] Live JSON saved -> {line[:90]}")
+                        uid = str(json.loads(line).get("device_id") or settings.serial_device_uid)
+                        self._relay_telemetry_to_cloud(uid, line)
+                        print(f"[SerialBridge] Live JSON + Cloud MQTT -> {line[:80]}")
                     else:
                         req = self._parse_text_line(line)
                         if req is not None:
@@ -213,7 +232,10 @@ class DeviceBridge:
                                 if dev:
                                     record_telemetry(db, dev, req)
                                     self._last_serial_ingest = now
-                                    print(f"[SerialBridge] Live sensor line saved -> SoilA={req.soil.zone_a}% T={req.environment.temperature}C")
+                                    self._relay_telemetry_to_cloud(
+                                        settings.serial_device_uid, req.model_dump_json()
+                                    )
+                                    print(f"[SerialBridge] Live line + Cloud MQTT -> SoilA={req.soil.zone_a}% T={req.environment.temperature}C")
                 except Exception as exc:
                     print(f"[SerialBridge] Waiting on {settings.serial_port}: {exc}")
                     if self._serial_conn is not None:

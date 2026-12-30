@@ -459,3 +459,27 @@ def test_mobile_ota_manifest_endpoint(client: TestClient):
     assert "latest_version" in body
     assert "update_available" in body
     assert body["bundle_path"] == "/api/v1/app/ota/bundle.zip"
+
+
+def test_database_url_normalization_and_env_farmer_seed(client: TestClient, monkeypatch):
+    from app.core.config import settings
+    from app.db.database import SessionLocal, normalize_database_url
+    from app.db.seed import seed_initial_data
+
+    assert normalize_database_url("postgres://u:p@h:5432/db") == "postgresql+psycopg://u:p@h:5432/db"
+    assert normalize_database_url("postgresql://u:p@h:5432/db") == "postgresql+psycopg://u:p@h:5432/db"
+    assert normalize_database_url("sqlite:///./smart_agri_360.db") == "sqlite:///./smart_agri_360.db"
+
+    with monkeypatch.context() as m:
+        m.setattr(settings, "default_farmer_phone", "9876500099")
+        m.setattr(settings, "default_farmer_pin", "4321")
+        m.setattr(settings, "default_farmer_name", "Demo Kisan")
+        with SessionLocal() as db:
+            seed_initial_data(db)
+
+    login = client.post(
+        "/api/v1/auth/login",
+        json={"phone": "9876500099", "password": "4321"},
+    )
+    assert login.status_code == 200, login.text
+    assert login.json()["user"]["full_name"] == "Demo Kisan"

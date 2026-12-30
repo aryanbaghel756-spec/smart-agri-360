@@ -33,27 +33,35 @@ export function setApiBaseUrl(url: string | null): void {
   }
 }
 
-// Clear any legacy persistent token from localStorage so sessions always require fresh browser-tab login
-try {
-  localStorage.removeItem(TOKEN_KEY);
-} catch {
-  // Ignore
-}
-
-export function getAuthToken(): string | null {
-  return sessionStorage.getItem(TOKEN_KEY);
-}
-
-export function setAuthToken(token: string | null): void {
+function getTokenStorage(): Storage {
+  if (Capacitor.isNativePlatform()) {
+    return localStorage;
+  }
+  // On desktop/mobile web browsers keep sessions tab-scoped
   try {
     localStorage.removeItem(TOKEN_KEY);
   } catch {
     // Ignore
   }
+  return sessionStorage;
+}
+
+export function getAuthToken(): string | null {
+  return getTokenStorage().getItem(TOKEN_KEY);
+}
+
+export function setAuthToken(token: string | null): void {
+  const store = getTokenStorage();
   if (token) {
-    sessionStorage.setItem(TOKEN_KEY, token);
+    store.setItem(TOKEN_KEY, token);
   } else {
-    sessionStorage.removeItem(TOKEN_KEY);
+    store.removeItem(TOKEN_KEY);
+    try {
+      sessionStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem(TOKEN_KEY);
+    } catch {
+      // Ignore
+    }
   }
 }
 

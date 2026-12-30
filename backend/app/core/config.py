@@ -10,7 +10,14 @@ class Settings(BaseSettings):
 
     jwt_secret_key: str = "dev-only-change-before-production-smart-agri-360-key-64chars"
     jwt_algorithm: str = "HS256"
-    jwt_access_expire_minutes: int = 120
+    jwt_access_expire_minutes: int = 1440
+
+    # Optional env-configured owner account auto-restored if cloud disk resets
+    default_farmer_name: str = ""
+    default_farmer_phone: str = ""
+    default_farmer_pin: str = ""
+    default_farm_name: str = "Smart Agri Farm"
+    default_farm_location: str = "India"
 
     otp_ttl_seconds: int = 300
     otp_max_attempts: int = 5
@@ -32,6 +39,7 @@ class Settings(BaseSettings):
     mqtt_broker_port: int = 1883
     mqtt_username: str = ""
     mqtt_password: str = ""
+    mqtt_cloud_relay: bool = False
 
     serial_bridge_enabled: bool = False
     serial_port: str = "COM6"
