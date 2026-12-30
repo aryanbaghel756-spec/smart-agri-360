@@ -1,6 +1,7 @@
 services:
   - type: web
     name: smart-agri-360-api
+    plan: free
     runtime: python
     rootDir: backend
     buildCommand: pip install -r requirements.txt
