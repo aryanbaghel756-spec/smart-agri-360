@@ -2,7 +2,7 @@ import { Capacitor, PluginListenerHandle } from '@capacitor/core';
 import { CapacitorUpdater } from '@capgo/capacitor-updater';
 import { CLOUD_API_BASE_URL, getApiBaseUrl } from './api';
 
-export const NATIVE_BASE_VERSION = '1.0.6';
+export const NATIVE_BASE_VERSION = '1.0.7';
 
 interface OtaManifestResponse {
   latest_version: string;

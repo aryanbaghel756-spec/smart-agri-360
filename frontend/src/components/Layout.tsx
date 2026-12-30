@@ -151,7 +151,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
           onClick={() => setAppSheetOpen(false)}
         >
           <div
-            className="safe-bottom w-full max-w-lg rounded-t-3xl border-t border-slate-200 bg-white p-5 shadow-2xl"
+            className="safe-bottom animate-sheet-up w-full max-w-lg rounded-t-3xl border-t border-slate-200 bg-white p-5 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-slate-300" />
@@ -234,7 +234,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
           onClick={() => setQuickOpen(false)}
         >
           <div
-            className="w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+            className="animate-modal-pop w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center gap-2 border-b border-slate-200 px-4 py-3">
@@ -357,8 +357,12 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
           </div>
         </header>
 
-        {/* Bottom padding clears native mobile dock on < lg screens */}
-        <main className="min-w-0 flex-1 px-3.5 pb-24 pt-4 sm:px-6 lg:p-8">{children}</main>
+        {/* Smooth animated route container */}
+        <main className="min-w-0 flex-1 px-3.5 pb-24 pt-4 sm:px-6 lg:p-8">
+          <div key={location.pathname} className="animate-page-enter">
+            {children}
+          </div>
+        </main>
       </div>
 
       {/* Native Android / Mobile Bottom Tab Bar with Center Camera FAB */}

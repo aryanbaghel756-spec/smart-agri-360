@@ -51,14 +51,14 @@ export const LandingPage: React.FC = () => {
         </div>
       </header>
 
-      <main className="safe-bottom mx-auto max-w-6xl px-4 pb-12 pt-7 sm:px-5 sm:py-16">
+      <main className="safe-bottom animate-page-enter mx-auto max-w-6xl px-4 pb-12 pt-7 sm:px-5 sm:py-16">
         <div className="mx-auto max-w-3xl text-center">
-          <span className="inline-flex max-w-full items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1 text-[11px] font-semibold text-emerald-800 shadow-sm sm:px-3.5 sm:py-1.5 sm:text-xs">
+          <span className="inline-flex max-w-full items-center gap-2 rounded-full border border-emerald-200 bg-white px-3 py-1 text-[11px] font-semibold text-emerald-800 shadow-sm sm:px-3.5 sm:py-1.5 sm:text-xs">
             <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-500" />
             <span className="truncate">
               {lang === 'hi'
-                ? 'ESP32 लाइव • Pulse-Soak • आसान लॉगिन'
-                : 'Live ESP32 • Pulse-Soak • 1-Step Sign In'}
+                ? '🎄 क्रिसमस स्पेशल v1.0.7 • ESP32 लाइव • Pulse-Soak'
+                : '🎄 Christmas Edition v1.0.7 • Live ESP32 • Pulse-Soak'}
             </span>
           </span>
 

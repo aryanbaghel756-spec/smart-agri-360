@@ -97,15 +97,15 @@ export const DashboardPage: React.FC = () => {
   const greeting =
     lang === 'hi'
       ? hour < 12
-        ? 'सुप्रभात'
+        ? '🎄 मेरी क्रिसमस व सुप्रभात'
         : hour < 17
-          ? 'नमस्ते'
-          : 'शुभ संध्या'
+          ? '🎄 मेरी क्रिसमस व नमस्ते'
+          : '🎄 मेरी क्रिसमस व शुभ संध्या'
       : hour < 12
-        ? 'Good morning'
+        ? '🎄 Merry Christmas, Morning'
         : hour < 17
-          ? 'Good afternoon'
-          : 'Good evening';
+          ? '🎄 Merry Christmas'
+          : '🎄 Merry Christmas, Evening';
 
   const totalSlots = 18;
   const hydratedSlots = Math.min(
@@ -341,13 +341,16 @@ export const DashboardPage: React.FC = () => {
 
   return (
     <div className="mx-auto w-full max-w-[1380px] min-w-0 space-y-4 sm:space-y-5">
-      {/* MOBILE / ANDROID APP EXCLUSIVE NATIVE HERO CARD (< md) */}
-      <section className="rounded-3xl bg-gradient-to-br from-emerald-800 via-emerald-700 to-teal-700 p-5 text-white shadow-lg md:hidden">
+      {/* MOBILE / ANDROID APP EXCLUSIVE CHRISTMAS HERO CARD (< md) */}
+      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-800 via-emerald-700 to-rose-700/90 p-5 text-white shadow-lg transition-all duration-300 md:hidden">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <div className="text-[11px] font-medium text-emerald-100">{todayLabel}</div>
-            <h1 className="truncate text-xl font-bold tracking-tight">
-              {greeting}, {user?.name?.split(' ')[0] || 'Farmer'}
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-0.5 text-[10px] font-semibold text-amber-100 backdrop-blur-sm">
+              <span>❄️</span>
+              <span>{todayLabel} · Holiday Edition</span>
+            </div>
+            <h1 className="mt-1.5 truncate text-xl font-bold tracking-tight">
+              {greeting}, {user?.name?.split(' ')[0] || 'Farmer'}!
             </h1>
             <p className="truncate text-xs text-emerald-100/90">
               {user?.farmName || 'My Farm'} · {telemetry.deviceId}

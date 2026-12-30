@@ -16,47 +16,47 @@ const MOOD_CONFIG: Record<
   }
 > = {
   HAPPY: {
-    accentBg: 'bg-emerald-50/70',
+    accentBg: 'bg-gradient-to-br from-emerald-50/90 via-white to-rose-50/50',
     badgeBg: 'bg-emerald-700 text-white',
     border: 'border-emerald-200/90',
-    titleEn: 'Plant is Happy & Hydrated',
-    titleHi: 'पौधा खुश और स्वस्थ है',
-    descEn: 'Soil moisture is in a comfortable range. Pump stands by safely.',
-    descHi: 'मिट्टी में नमी सही है। पौधे को अभी पानी की जरूरत नहीं है।',
+    titleEn: '🎄 Festive Plant is Happy & Hydrated',
+    titleHi: '🎄 क्रिसमस पौधा खुश और स्वस्थ है',
+    descEn: 'Soil moisture is cozy and optimal. Snowflakes outside, thriving leaves inside!',
+    descHi: 'मिट्टी में नमी बिल्कुल सही है। क्रिसमस की ठंड में आपका पौधा खुशहाल है!',
   },
   THIRSTY: {
-    accentBg: 'bg-amber-50/75',
+    accentBg: 'bg-gradient-to-br from-amber-50/85 via-white to-rose-50/40',
     badgeBg: 'bg-amber-600 text-white',
     border: 'border-amber-200/90',
-    titleEn: 'Plant Needs Water',
-    titleHi: 'पौधे को पानी चाहिए',
-    descEn: 'Settled moisture is below target. Pulse-Soak cycle manages watering.',
+    titleEn: '❄️ Plant Wants a Warm Sip of Water',
+    titleHi: '❄️ पौधे को पानी की जरूरत है',
+    descEn: 'Settled moisture is below target. Pulse-Soak cycle manages watering gently.',
     descHi: 'मिट्टी सूख रही है। रुक-रुक कर सिंचाई (Pulse-Soak) पानी दे रही है।',
   },
   DRINKING: {
-    accentBg: 'bg-blue-50/75',
+    accentBg: 'bg-gradient-to-br from-sky-50/85 via-white to-emerald-50/60',
     badgeBg: 'bg-blue-600 text-white',
     border: 'border-blue-200/90',
-    titleEn: 'Drinking Water Now',
-    titleHi: 'पौधा अभी पानी पी रहा है',
-    descEn: 'Pump is actively pulsing water toward target soil hydration.',
-    descHi: 'मोटर चालू है और पौधे को ताजा पानी मिल रहा है।',
+    titleEn: '🎅 Refreshing Holiday Hydration On',
+    titleHi: '🎅 पौधा अभी पानी पी रहा है',
+    descEn: 'Pump is actively pulsing fresh water toward your festive plant.',
+    descHi: 'मोटर चालू है और आपके क्रिसमस पौधे को ताजा पानी मिल रहा है।',
   },
   RAIN: {
-    accentBg: 'bg-indigo-50/75',
+    accentBg: 'bg-gradient-to-br from-indigo-50/85 via-white to-sky-50/60',
     badgeBg: 'bg-indigo-600 text-white',
     border: 'border-indigo-200/90',
-    titleEn: 'Rain Detected — Pump Paused',
-    titleHi: 'बारिश हो रही है — पंप रुका है',
-    descEn: 'Rain sensor active. Auto irrigation paused to conserve tank water.',
+    titleEn: '☃️ Winter Rain / Mist — Pump Paused',
+    titleHi: '☃️ बारिश हो रही है — पंप रुका है',
+    descEn: 'Moisture sensor detects rain. Auto irrigation paused to save tank water.',
     descHi: 'बारिश सेंसर सक्रिय है — पानी बचाने के लिए ऑटो पंप रुका है।',
   },
   ALERT: {
-    accentBg: 'bg-rose-50/80',
+    accentBg: 'bg-gradient-to-br from-rose-50/90 via-white to-amber-50/50',
     badgeBg: 'bg-rose-600 text-white',
     border: 'border-rose-200/90',
-    titleEn: 'Safety Alert Active',
-    titleHi: 'सुरक्षा चेतावनी सक्रिय',
+    titleEn: '🔔 Holiday Safety Alert Active',
+    titleHi: '🔔 सुरक्षा चेतावनी सक्रिय',
     descEn: 'Check Tank Reserve, PIR Motion Perimeter, or Runtime Safety Lock.',
     descHi: 'टंकी का स्तर, PIR जानवर हलचल या सुरक्षा लॉक जांचें।',
   },
@@ -72,8 +72,9 @@ const AnimePlantMascot: React.FC<{
   const isRain = mood === 'RAIN';
 
   return (
-    <div className="relative flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
-      {/* Animated Water Shower / Raindrops Overlay */}
+    <div className="relative flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-emerald-200/80 bg-gradient-to-b from-sky-50 via-white to-rose-50/40 shadow-sm">
+      {/* Subtle Festive Snowflakes inside Portrait */}
+      <span className="animate-anime-sparkle absolute left-1.5 top-1 text-[10px]">❄️</span>
       {(isDrinking || isRain) && (
         <div className="pointer-events-none absolute inset-0 flex justify-around px-3 pt-1">
           <span className="animate-anime-drop h-2.5 w-1.5 rounded-full bg-blue-500/80" />
@@ -82,17 +83,17 @@ const AnimePlantMascot: React.FC<{
         </div>
       )}
 
-      {/* Animated Sparkles when Happy */}
+      {/* Animated Golden Star & Sparkles when Happy */}
       {mood === 'HAPPY' && (
         <>
-          <span className="animate-anime-sparkle absolute left-2 top-2 text-xs">✨</span>
-          <span className="animate-anime-sparkle absolute right-2 top-3 text-xs">🌿</span>
+          <span className="animate-anime-sparkle absolute left-2 top-5 text-xs">✨</span>
+          <span className="animate-anime-sparkle absolute right-1.5 top-2 text-xs">⭐</span>
         </>
       )}
 
       {/* Animated Thirst Sweat / Soak Droplet */}
       {(mood === 'THIRSTY' || isSoaking) && !isDrinking && (
-        <span className="animate-anime-drop absolute right-2.5 top-2.5 text-sm">💧</span>
+        <span className="animate-anime-drop absolute right-2 top-2.5 text-sm">💧</span>
       )}
 
       {/* Surprised Anime Alert Sign */}
@@ -102,16 +103,16 @@ const AnimePlantMascot: React.FC<{
         </span>
       )}
 
-      {/* Custom Kawaii Anime Sprout Character SVG */}
+      {/* Decorated Christmas Kawaii Anime Sprout Character SVG */}
       <svg
         viewBox="0 0 100 100"
         className={`h-20 w-20 ${mood === 'HAPPY' || isDrinking ? 'animate-anime-float' : ''}`}
       >
-        {/* Leaves */}
+        {/* Evergreen Stem & Leaves with Santa Hat & Ornaments */}
         <g className={isSad ? 'animate-anime-droop' : 'animate-anime-sway'}>
           {/* Stem */}
           <path
-            d="M50 56 Q50 38 50 28"
+            d="M50 56 Q50 38 50 26"
             stroke="#15803d"
             strokeWidth="4.5"
             strokeLinecap="round"
@@ -119,85 +120,120 @@ const AnimePlantMascot: React.FC<{
           />
           {/* Left Leaf */}
           <path
-            d={isSad ? 'M50 34 Q28 28 22 44 Q36 46 50 38 Z' : 'M50 33 Q28 16 20 30 Q34 40 50 36 Z'}
-            fill={isSad ? '#84cc16' : '#22c55e'}
-            stroke="#166534"
+            d={isSad ? 'M50 36 Q26 30 20 46 Q35 48 50 40 Z' : 'M50 34 Q26 16 18 32 Q34 42 50 37 Z'}
+            fill={isSad ? '#84cc16' : '#16a34a'}
+            stroke="#14532d"
             strokeWidth="2"
           />
           {/* Right Leaf */}
           <path
-            d={isSad ? 'M50 32 Q72 26 78 42 Q64 44 50 36 Z' : 'M50 30 Q72 12 80 28 Q66 38 50 34 Z'}
-            fill={isSad ? '#65a30d' : '#16a34a'}
+            d={isSad ? 'M50 34 Q74 28 80 44 Q65 46 50 38 Z' : 'M50 32 Q74 14 82 30 Q66 40 50 35 Z'}
+            fill={isSad ? '#65a30d' : '#15803d'}
             stroke="#14532d"
             strokeWidth="2"
           />
+
+          {/* Christmas Fairy String & Twinkling Ornaments */}
+          <path
+            d="M25 32 Q50 42 75 30"
+            stroke="#eab308"
+            strokeWidth="1.2"
+            fill="none"
+            strokeDasharray="2 2"
+          />
+          <circle cx="27" cy="34" r="3" fill="#ef4444" className="animate-twinkle" />
+          <circle cx="50" cy="39" r="2.8" fill="#facc15" className="animate-twinkle" />
+          <circle cx="72" cy="33" r="3" fill="#38bdf8" className="animate-twinkle" />
+
+          {/* Cozy Red & White Santa Hat on Top */}
+          <path d="M40 24 Q50 6 63 14 L58 25 Z" fill="#dc2626" stroke="#991b1b" strokeWidth="1.4" />
+          <rect x="38" y="23" width="22" height="5" rx="2.5" fill="#ffffff" stroke="#e2e8f0" strokeWidth="1" />
+          <circle cx="64" cy="14" r="3.4" fill="#ffffff" stroke="#e2e8f0" strokeWidth="1" />
         </g>
 
         {/* Soil Rim */}
         <ellipse cx="50" cy="56" rx="26" ry="5" fill="#78350f" />
 
-        {/* Terracotta Pot Body */}
+        {/* Festive Terracotta Pot Body */}
         <path
           d="M25 56 L75 56 L68 88 Q67 92 62 92 L38 92 Q33 92 32 88 Z"
-          fill="#f97316"
-          stroke="#c2410c"
+          fill="#ea580c"
+          stroke="#9a3412"
           strokeWidth="2"
         />
-        {/* Pot Collar */}
+        {/* Cozy Festive Holiday Pot Scarf Collar */}
         <rect
           x="21"
           y="53"
           width="58"
           height="9"
           rx="4"
-          fill="#fb923c"
-          stroke="#c2410c"
-          strokeWidth="2"
+          fill="#dc2626"
+          stroke="#991b1b"
+          strokeWidth="1.8"
         />
+        <rect x="26" y="55" width="48" height="2.2" rx="1" fill="#fde047" opacity="0.85" />
 
-        {/* Kawaii Anime Face on Pot */}
-        {/* Eyes */}
+        {/* Rich Expressive Anime Face */}
         <g className="animate-anime-blink">
           {isDrinking ? (
             <>
-              {/* Happy curved anime eyes (^ ^) */}
-              <path d="M36 73 Q40 68 44 73" stroke="#1e293b" strokeWidth="2.4" fill="none" strokeLinecap="round" />
-              <path d="M56 73 Q60 68 64 73" stroke="#1e293b" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+              <path d="M35 73 Q40 67 45 73" stroke="#ffffff" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+              <path d="M55 73 Q60 67 65 73" stroke="#ffffff" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+            </>
+          ) : mood === 'HAPPY' ? (
+            <>
+              <circle cx="40" cy="73" r="3.7" fill="#0f172a" />
+              <circle cx="60" cy="73" r="3.7" fill="#0f172a" />
+              <circle cx="38.6" cy="71.4" r="1.4" fill="#ffffff" />
+              <circle cx="58.6" cy="71.4" r="1.4" fill="#ffffff" />
+              <circle cx="41.4" cy="74.4" r="0.8" fill="#fde047" />
+              <circle cx="61.4" cy="74.4" r="0.8" fill="#fde047" />
+            </>
+          ) : mood === 'THIRSTY' ? (
+            <>
+              <circle cx="40" cy="73" r="3.6" fill="#0f172a" />
+              <circle cx="60" cy="73" r="3.6" fill="#0f172a" />
+              <circle cx="39" cy="71.6" r="1.4" fill="#ffffff" />
+              <circle cx="59" cy="71.6" r="1.4" fill="#ffffff" />
+              <circle cx="36.5" cy="77" r="1.4" fill="#7dd3fc" />
             </>
           ) : (
             <>
               <circle cx="40" cy="73" r="3.4" fill="#0f172a" />
               <circle cx="60" cy="73" r="3.4" fill="#0f172a" />
-              {/* Anime Eye Sparkle Highlights */}
               <circle cx="38.8" cy="71.6" r="1.2" fill="#ffffff" />
               <circle cx="58.8" cy="71.6" r="1.2" fill="#ffffff" />
             </>
           )}
         </g>
 
-        {/* Rosy Anime Cheeks */}
-        <ellipse cx="34" cy="77.5" rx="3.2" ry="1.8" fill="#fda4af" opacity="0.85" />
-        <ellipse cx="66" cy="77.5" rx="3.2" ry="1.8" fill="#fda4af" opacity="0.85" />
+        {/* Rosy Winter Cheeks */}
+        <ellipse cx="33" cy="77.5" rx="3.6" ry="2" fill="#fecdd3" opacity="0.9" />
+        <ellipse cx="67" cy="77.5" rx="3.6" ry="2" fill="#fecdd3" opacity="0.9" />
+
+        {/* Reindeer Red Nose Glow when Alert */}
+        {mood === 'ALERT' && <circle cx="50" cy="75.5" r="2.2" fill="#ef4444" className="animate-twinkle" />}
 
         {/* Expressive Mouth */}
         {mood === 'HAPPY' || isDrinking ? (
           <path
-            d="M45 78 Q50 84 55 78"
+            d="M44 79 Q50 85 56 79"
             stroke="#0f172a"
-            strokeWidth="2.2"
-            fill={isDrinking ? '#f43f5e' : 'none'}
+            strokeWidth="2.3"
+            fill={isDrinking ? '#fda4af' : 'none'}
             strokeLinecap="round"
           />
         ) : mood === 'THIRSTY' || mood === 'ALERT' ? (
           <path
-            d="M45 81 Q50 76 55 81"
+            d="M45 83 Q50 78 55 83"
             stroke="#0f172a"
             strokeWidth="2.2"
             fill="none"
             strokeLinecap="round"
           />
         ) : (
-          <line x1="46" y1="79" x2="54" y2="79" stroke="#0f172a" strokeWidth="2.2" strokeLinecap="round" />
+          <line x1="46" y1="80" x2="54" y2="80" stroke="#0f172a" strokeWidth="2.2" strokeLinecap="round" />
         )}
       </svg>
     </div>
@@ -243,7 +279,7 @@ export const PlantMoodCard: React.FC = () => {
               </span>
               <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-slate-600">
                 <Radio className="h-3 w-3 text-emerald-600" />
-                {lang === 'hi' ? 'OLED मिरर लाइव' : 'Live OLED Mirror'}
+                {lang === 'hi' ? '🎄 क्रिसमस OLED मिरर' : '🎄 Festive OLED Mirror'}
               </span>
             </div>
 
