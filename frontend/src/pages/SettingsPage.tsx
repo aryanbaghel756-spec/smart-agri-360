@@ -1,0 +1,170 @@
+import React, { useState } from 'react';
+import { DownloadCloud, Server, Settings } from 'lucide-react';
+import { useAgri } from '../context/AgriContext';
+import { getApiBaseUrl, setApiBaseUrl } from '../services/api';
+import { checkAndApplyOtaUpdate } from '../services/otaUpdater';
+
+export const SettingsPage: React.FC = () => {
+  const { lang, settings, updateSettings } = useAgri();
+  const [form, setForm] = useState(settings);
+  const [serverUrl, setServerUrl] = useState(getApiBaseUrl());
+  const [savedMsg, setSavedMsg] = useState('');
+  const [otaStatus, setOtaStatus] = useState('');
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setApiBaseUrl(serverUrl);
+    await updateSettings(form);
+    setSavedMsg(lang === 'hi' ? 'सेटिंग्स सेव और सिंक हो गईं!' : 'Settings saved & synced!');
+    setTimeout(() => setSavedMsg(''), 3000);
+  };
+
+  return (
+    <div className="mx-auto max-w-4xl space-y-6">
+      <div>
+        <h1 className="text-2xl font-black text-slate-900">
+          {lang === 'hi' ? 'डिवाइस और कैलिब्रेशन सेटिंग्स' : 'Device & Calibration Settings'}
+        </h1>
+        <p className="text-sm text-slate-600">
+          {lang === 'hi'
+            ? 'मिट्टी की सीमा, टंकी क्षमता, पंप फ्लो रेट और ADC कैलिब्रेशन बदलें।'
+            : 'Configure moisture thresholds, tank reserve safety, max pump runtime, and real sensor calibration.'}
+        </p>
+      </div>
+
+      <form onSubmit={handleSave} className="agri-card space-y-5">
+        <div className="flex items-center gap-2 font-extrabold text-agri-900">
+          <Settings className="h-5 w-5" />
+          Controller: {form.deviceId}
+        </div>
+
+        <label className="flex items-center justify-between rounded-xl bg-agri-50 px-4 py-3 text-sm font-bold text-agri-950">
+          <span>Enable Automatic Local Irrigation</span>
+          <input
+            type="checkbox"
+            checked={form.autoIrrigationEnabled}
+            onChange={(e) => setForm({ ...form, autoIrrigationEnabled: e.target.checked })}
+            className="h-5 w-5 accent-agri-700"
+          />
+        </label>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="text-xs font-bold text-slate-600">Zone A Min Start (%)</label>
+            <input
+              type="number"
+              value={form.zoneAMinMoisture}
+              onChange={(e) => setForm({ ...form, zoneAMinMoisture: Number(e.target.value) })}
+              className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold"
+            />
+          </div>
+          <div>
+            <label className="text-xs font-bold text-slate-600">Zone A Target Stop (%)</label>
+            <input
+              type="number"
+              value={form.zoneATargetMoisture}
+              onChange={(e) => setForm({ ...form, zoneATargetMoisture: Number(e.target.value) })}
+              className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold"
+            />
+          </div>
+          <div>
+            <label className="text-xs font-bold text-slate-600">Min Tank Safety Reserve (%)</label>
+            <input
+              type="number"
+              value={form.minWaterLevelPct}
+              onChange={(e) => setForm({ ...form, minWaterLevelPct: Number(e.target.value) })}
+              className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold"
+            />
+          </div>
+          <div>
+            <label className="text-xs font-bold text-slate-600">Max Pump Runtime (sec)</label>
+            <input
+              type="number"
+              value={form.maxPumpRuntimeSec}
+              onChange={(e) => setForm({ ...form, maxPumpRuntimeSec: Number(e.target.value) })}
+              className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold"
+            />
+          </div>
+          <div>
+            <label className="text-xs font-bold text-slate-600">Tank Capacity (Liters)</label>
+            <input
+              type="number"
+              value={form.tankCapacityLiters}
+              onChange={(e) => setForm({ ...form, tankCapacityLiters: Number(e.target.value) })}
+              className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold"
+            />
+          </div>
+          <div>
+            <label className="text-xs font-bold text-slate-600">Pump Flow Rate (L/min)</label>
+            <input
+              type="number"
+              step="0.1"
+              value={form.pumpFlowLpm}
+              onChange={(e) => setForm({ ...form, pumpFlowLpm: Number(e.target.value) })}
+              className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold"
+            />
+          </div>
+          <div>
+            <label className="text-xs font-bold text-slate-600">Soil A Dry ADC Raw</label>
+            <input
+              type="number"
+              value={form.soilADryRaw}
+              onChange={(e) => setForm({ ...form, soilADryRaw: Number(e.target.value) })}
+              className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold"
+            />
+          </div>
+          <div>
+            <label className="text-xs font-bold text-slate-600">Soil A Wet ADC Raw</label>
+            <input
+              type="number"
+              value={form.soilAWetRaw}
+              onChange={(e) => setForm({ ...form, soilAWetRaw: Number(e.target.value) })}
+              className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold"
+            />
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+          <label className="flex items-center gap-1.5 text-xs font-bold text-slate-700">
+            <Server className="h-3.5 w-3.5 text-emerald-700" />
+            Mobile App Backend Server URL (LAN / Hotspot IP)
+          </label>
+          <input
+            type="text"
+            value={serverUrl}
+            onChange={(e) => setServerUrl(e.target.value)}
+            placeholder="http://192.168.1.35:8000/api/v1"
+            className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 font-mono text-xs"
+          />
+          <p className="mt-1 text-[11px] text-slate-500">
+            Change this if your phone & PC connect over a different Wi-Fi hotspot IP.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <button type="submit" className="agri-btn-primary">
+            {lang === 'hi' ? 'सेव करें और ESP32 पर भेजें' : 'Save & Sync to ESP32'}
+          </button>
+          <button
+            type="button"
+            onClick={async () => {
+              setOtaStatus('Checking...');
+              try {
+                const msg = await checkAndApplyOtaUpdate(false);
+                setOtaStatus(msg);
+              } catch (err) {
+                setOtaStatus(err instanceof Error ? err.message : 'Update check failed');
+              }
+            }}
+            className="agri-btn-secondary"
+          >
+            <DownloadCloud className="h-4 w-4" />
+            Check In-App Update (OTA)
+          </button>
+        </div>
+        {savedMsg && <p className="text-xs font-bold text-emerald-700">{savedMsg}</p>}
+        {otaStatus && <p className="text-xs font-semibold text-slate-600">{otaStatus}</p>}
+      </form>
+    </div>
+  );
+};

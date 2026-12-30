@@ -1,0 +1,35 @@
+# Secrets & Local Environment (NEVER commit real API keys or passwords!)
+.env
+*.env
+!.env.example
+backend/.env
+frontend/.env
+
+# Python / FastAPI
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.db
+*.sqlite3
+
+# Generated OTA Zips
+backend/ota_bundles/*.zip
+
+# Node / Vite / Frontend
+node_modules/
+frontend/node_modules/
+frontend/dist/
+
+# Android Studio / Gradle local outputs
+frontend/android/.gradle/
+frontend/android/build/
+frontend/android/app/build/
+frontend/android/local.properties
+frontend/android/.idea/
+
+# OS & Logs
+.DS_Store
+Thumbs.db
+*.log

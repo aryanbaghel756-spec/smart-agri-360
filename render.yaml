@@ -1,0 +1,32 @@
+services:
+  - type: web
+    name: smart-agri-360-api
+    runtime: python
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: DATABASE_URL
+        value: sqlite:///./smart_agri_360.db
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3-flash-preview
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: MQTT_ENABLED
+        value: "true"
+      - key: MQTT_BROKER_HOST
+        value: broker.emqx.io
+      - key: SERIAL_BRIDGE_ENABLED
+        value: "false"
+      - key: REDIS_ENABLED
+        value: "false"
+      - key: CORS_ORIGINS
+        value: "*"
