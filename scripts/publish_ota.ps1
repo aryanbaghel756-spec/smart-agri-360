@@ -28,6 +28,6 @@ $Manifest = @{
   notes = $Notes
   updated_at = (Get-Date).ToString("o")
 } | ConvertTo-Json
-Set-Content -Path (Join-Path $OtaDir "manifest.json") -Value $Manifest -Encoding UTF8
+[System.IO.File]::WriteAllText((Join-Path $OtaDir "manifest.json"), $Manifest, (New-Object System.Text.UTF8Encoding($false)))
 
 Write-Host "OTA bundle v$Version ready at $ZipPath!" -ForegroundColor Green

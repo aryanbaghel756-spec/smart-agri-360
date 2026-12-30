@@ -17,7 +17,7 @@ def _read_manifest() -> Dict[str, Any]:
     if not MANIFEST_PATH.exists():
         return {"version": "1.0.0", "notes": "Base release", "min_native": "1.0.0"}
     try:
-        return json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
+        return json.loads(MANIFEST_PATH.read_text(encoding="utf-8-sig"))
     except Exception:
         return {"version": "1.0.0", "notes": "Base release"}
 
