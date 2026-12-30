@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Droplets, ShieldCheck, Sprout, Waves } from 'lucide-react';
+import { ServerSwitcher } from '../components/ServerSwitcher';
 import { useAgri } from '../context/AgriContext';
 import { getT } from '../i18n/translations';
 
@@ -9,66 +10,82 @@ export const LandingPage: React.FC = () => {
   const t = getT(lang);
 
   return (
-    <div className="min-h-screen bg-[#f7f8f7] text-slate-900">
-      {/* Crisp Minimal Enterprise Header */}
-      <header className="border-b border-slate-200/80 bg-white">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5">
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-700 text-white shadow-sm">
-              <Sprout className="h-5 w-5" />
+    <div className="min-h-screen w-full overflow-x-hidden bg-[#f7f8f7] text-slate-900">
+      {/* Crisp Minimal Enterprise Header (safe-area aware on Android) */}
+      <header className="glass-header safe-top sticky top-0 z-20">
+        <div className="mx-auto flex min-h-[56px] max-w-6xl items-center justify-between gap-2 px-3.5 py-2 sm:h-16 sm:px-5 sm:py-0">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-700 text-white shadow-sm sm:h-9 sm:w-9">
+              <Sprout className="h-4 w-4 sm:h-5 sm:w-5" />
             </div>
-            <div>
-              <h1 className="text-base font-bold tracking-tight text-slate-900">{t.brand}</h1>
-              <p className="text-[11px] font-medium text-slate-500">{t.tagline}</p>
+            <div className="min-w-0">
+              <h1 className="truncate text-sm font-bold tracking-tight text-slate-900 sm:text-base">
+                {t.brand}
+              </h1>
+              <p className="hidden truncate text-[11px] font-medium text-slate-500 sm:block">
+                {t.tagline}
+              </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
             <button
               onClick={() => setLang(lang === 'en' ? 'hi' : 'en')}
-              className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              className="whitespace-nowrap rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 sm:px-3 sm:text-xs"
             >
-              {lang === 'en' ? 'हिंदी' : 'English'}
+              {lang === 'en' ? 'हिंदी' : 'EN'}
             </button>
-            <Link to="/login" className="agri-btn-secondary py-1.5 text-xs">
-              {t.nav.login}
+            <Link
+              to="/login"
+              className="agri-btn-secondary min-h-[34px] whitespace-nowrap px-3 py-1.5 text-[11px] sm:min-h-[38px] sm:text-xs"
+            >
+              {lang === 'hi' ? 'लॉगिन' : 'Login'}
             </Link>
-            <Link to="/dashboard" className="agri-btn-primary py-1.5 text-xs">
+            <Link
+              to="/dashboard"
+              className="agri-btn-primary hidden min-h-[38px] whitespace-nowrap px-3.5 py-1.5 text-xs sm:inline-flex"
+            >
               {t.nav.dashboard}
             </Link>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-5 py-16">
+      <main className="safe-bottom mx-auto max-w-6xl px-4 pb-12 pt-7 sm:px-5 sm:py-16">
         <div className="mx-auto max-w-3xl text-center">
-          <span className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-emerald-800 shadow-sm">
-            <span className="h-2 w-2 rounded-full bg-emerald-500" />
-            {lang === 'hi'
-              ? 'ESP32 लाइव हार्डवेयर • Pulse-Soak सिंचाई • आसान नंबर लॉगिन'
-              : 'Live ESP32 Hardware • Pulse-Soak Irrigation • 1-Step Phone Sign In'}
+          <span className="inline-flex max-w-full items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1 text-[11px] font-semibold text-emerald-800 shadow-sm sm:px-3.5 sm:py-1.5 sm:text-xs">
+            <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-500" />
+            <span className="truncate">
+              {lang === 'hi'
+                ? 'ESP32 लाइव • Pulse-Soak • आसान लॉगिन'
+                : 'Live ESP32 • Pulse-Soak • 1-Step Sign In'}
+            </span>
           </span>
 
-          <h2 className="mt-6 text-4xl font-bold tracking-tight text-slate-900 sm:text-5xl">
+          <h2 className="mt-5 text-[26px] font-bold leading-tight tracking-tight text-slate-900 sm:mt-6 sm:text-5xl">
             {lang === 'hi'
               ? 'स्मार्ट सिंचाई, फसल सलाह और खेत सुरक्षा — सब एक जगह।'
               : 'Precision Farming, Automated Irrigation & Live Field Control.'}
           </h2>
 
-          <p className="mt-4 text-base text-slate-600 sm:text-lg">
+          <p className="mt-3 text-sm leading-relaxed text-slate-600 sm:mt-4 sm:text-lg">
             {lang === 'hi'
               ? 'किसानों के लिए बनाया गया आधुनिक डैशबोर्ड — रुक-रुक कर (Pulse-Soak) सही सिंचाई और सुरक्षित पंप नियंत्रण।'
               : 'Built farmer-first with real-time soil moisture gauges, Pulse-Soak anti-spike watering, tank safety lock, and anime plant status.'}
           </p>
 
-          <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <Link to="/login" className="agri-btn-primary px-6 py-3 text-sm">
+          <div className="mt-6 flex flex-col justify-center gap-2.5 sm:mt-8 sm:flex-row sm:flex-wrap sm:gap-3">
+            <Link to="/login" className="agri-btn-primary w-full px-6 py-3 text-sm sm:w-auto">
               {lang === 'hi' ? 'मोबाइल नंबर से लॉगिन करें' : 'Sign In with Mobile Number'}
               <ArrowRight className="h-4 w-4" />
             </Link>
-            <Link to="/register" className="agri-btn-secondary px-6 py-3 text-sm">
+            <Link to="/register" className="agri-btn-secondary w-full px-6 py-3 text-sm sm:w-auto">
               {lang === 'hi' ? 'नया खाता बनाएं (10 सेकंड)' : 'Create Farmer Account'}
             </Link>
+          </div>
+
+          <div className="mt-5">
+            <ServerSwitcher />
           </div>
         </div>
 

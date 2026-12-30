@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { Capacitor } from '@capacitor/core';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AgriProvider } from './context/AgriContext';
 import { initOtaUpdater } from './services/otaUpdater';
@@ -24,6 +25,9 @@ import { HelpPage } from './pages/HelpPage';
 
 export default function App() {
   useEffect(() => {
+    if (Capacitor.isNativePlatform() && !navigator.userAgent.includes('SA360Insets/1')) {
+      document.documentElement.classList.add('legacy-android-edge');
+    }
     initOtaUpdater();
   }, []);
 

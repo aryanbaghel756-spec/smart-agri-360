@@ -127,17 +127,33 @@ export const SettingsPage: React.FC = () => {
         <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
           <label className="flex items-center gap-1.5 text-xs font-bold text-slate-700">
             <Server className="h-3.5 w-3.5 text-emerald-700" />
-            Mobile App Backend Server URL (LAN / Hotspot IP)
+            Mobile App Backend Server URL (Cloud / LAN IP)
           </label>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setServerUrl('https://smart-agri-360.onrender.com/api/v1')}
+              className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-100"
+            >
+              Use Cloud (Render Live)
+            </button>
+            <button
+              type="button"
+              onClick={() => setServerUrl('http://192.168.1.35:8000/api/v1')}
+              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100"
+            >
+              Use Local PC (192.168.1.35)
+            </button>
+          </div>
           <input
             type="text"
             value={serverUrl}
             onChange={(e) => setServerUrl(e.target.value)}
-            placeholder="http://192.168.1.35:8000/api/v1"
-            className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 font-mono text-xs"
+            placeholder="https://smart-agri-360.onrender.com/api/v1"
+            className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 font-mono text-xs"
           />
           <p className="mt-1 text-[11px] text-slate-500">
-            Change this if your phone & PC connect over a different Wi-Fi hotspot IP.
+            Use Cloud (Render) from anywhere, or Local PC IP when on the same Wi-Fi with USB ESP32.
           </p>
         </div>
 

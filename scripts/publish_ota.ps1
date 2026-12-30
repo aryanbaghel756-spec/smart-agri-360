@@ -20,7 +20,8 @@ $ZipPath = Join-Path $OtaDir "dist.zip"
 if (Test-Path $ZipPath) { Remove-Item $ZipPath -Force }
 
 Write-Host "2. Packaging OTA zip..." -ForegroundColor Cyan
-Compress-Archive -Path "$DistDir\*" -DestinationPath $ZipPath
+$ProgressPreference = 'SilentlyContinue'
+Compress-Archive -Path "$DistDir\*" -DestinationPath $ZipPath -Force
 
 $Manifest = @{
   version = $Version

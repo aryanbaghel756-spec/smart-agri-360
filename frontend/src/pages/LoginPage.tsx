@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, KeyRound, Mail, Phone, Server, ShieldCheck, Sprout } from 'lucide-react';
+import { ArrowLeft, KeyRound, Mail, Phone, ShieldCheck, Sprout } from 'lucide-react';
+import { ServerSwitcher } from '../components/ServerSwitcher';
 import { useAgri } from '../context/AgriContext';
-import { getApiBaseUrl, setApiBaseUrl } from '../services/api';
 
 export const LoginPage: React.FC = () => {
   const { lang, loginFarmer, requestEmailOtp, loginWithEmailOtp } = useAgri();
@@ -21,8 +21,6 @@ export const LoginPage: React.FC = () => {
 
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [showServerBox, setShowServerBox] = useState(false);
-  const [serverUrl, setServerUrl] = useState(getApiBaseUrl());
   const digitRefs = useRef<(HTMLInputElement | null)[]>([]);
 
   useEffect(() => {
@@ -129,8 +127,8 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#f7f8f7] px-4 py-8">
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-7 shadow-sm">
+    <div className="safe-top safe-bottom flex min-h-screen items-center justify-center bg-[#f7f8f7] px-4 py-6 sm:py-8">
+      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-700 text-white shadow-sm">
@@ -329,38 +327,9 @@ export const LoginPage: React.FC = () => {
           </Link>
         </p>
 
-        {/* Mobile App LAN Server Config */}
-        <div className="mt-3 text-center">
-          <button
-            type="button"
-            onClick={() => setShowServerBox((v) => !v)}
-            className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-400 hover:text-slate-600"
-          >
-            <Server className="h-3 w-3" />
-            Server: {serverUrl.replace(/^https?:\/\//, '').replace('/api/v1', '')}
-          </button>
-
-          {showServerBox && (
-            <div className="mt-2 flex gap-1.5">
-              <input
-                type="text"
-                value={serverUrl}
-                onChange={(e) => setServerUrl(e.target.value)}
-                placeholder="http://192.168.1.35:8000/api/v1"
-                className="flex-1 rounded-lg border border-slate-200 px-2.5 py-1.5 font-mono text-[11px]"
-              />
-              <button
-                type="button"
-                onClick={() => {
-                  setApiBaseUrl(serverUrl);
-                  setShowServerBox(false);
-                }}
-                className="rounded-lg bg-emerald-700 px-2.5 py-1 text-[11px] font-semibold text-white"
-              >
-                Save
-              </button>
-            </div>
-          )}
+        {/* Mobile App Cloud / LAN Server Switcher */}
+        <div className="mt-4">
+          <ServerSwitcher compact />
         </div>
       </div>
     </div>

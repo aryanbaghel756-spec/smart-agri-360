@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ShieldCheck, Sprout } from 'lucide-react';
+import { ServerSwitcher } from '../components/ServerSwitcher';
 import { useAgri } from '../context/AgriContext';
 
 export const RegisterPage: React.FC = () => {
@@ -56,8 +57,8 @@ export const RegisterPage: React.FC = () => {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#f7f8f7] px-4 py-8">
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-7 shadow-sm">
+    <div className="safe-top safe-bottom flex min-h-screen items-center justify-center bg-[#f7f8f7] px-4 py-6 sm:py-8">
+      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-700 text-white shadow-sm">
@@ -181,6 +182,10 @@ export const RegisterPage: React.FC = () => {
             {lang === 'hi' ? 'नंबर से लॉगिन करें' : 'Sign In'}
           </Link>
         </p>
+
+        <div className="mt-4">
+          <ServerSwitcher compact />
+        </div>
       </div>
     </div>
   );

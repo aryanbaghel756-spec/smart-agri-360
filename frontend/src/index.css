@@ -41,6 +41,14 @@
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
+.legacy-android-edge .safe-top {
+  padding-top: max(env(safe-area-inset-top, 0px), 36px);
+}
+
+.legacy-android-edge .safe-bottom {
+  padding-bottom: max(env(safe-area-inset-bottom, 0px), 22px);
+}
+
 @keyframes animeFloat {
   0%, 100% {
     transform: translateY(0px);

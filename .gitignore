@@ -14,8 +14,8 @@ __pycache__/
 *.db
 *.sqlite3
 
-# Generated OTA Zips
-backend/ota_bundles/*.zip
+# Generated OTA Zips (kept tracked so Render Cloud serves silent mobile OTA updates)
+# backend/ota_bundles/*.zip
 
 # Node / Vite / Frontend
 node_modules/

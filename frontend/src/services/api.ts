@@ -3,6 +3,9 @@ import { Capacitor } from '@capacitor/core';
 const API_OVERRIDE_KEY = 'sa360_api_base';
 const TOKEN_KEY = 'sa360_access_token';
 
+export const CLOUD_API_BASE_URL = 'https://smart-agri-360.onrender.com/api/v1';
+export const LAN_API_BASE_URL = 'http://192.168.1.35:8000/api/v1';
+
 export function getApiBaseUrl(): string {
   try {
     const custom = localStorage.getItem(API_OVERRIDE_KEY);
@@ -13,7 +16,7 @@ export function getApiBaseUrl(): string {
     // Ignore storage access errors
   }
   if (Capacitor.isNativePlatform()) {
-    return 'http://192.168.1.35:8000/api/v1';
+    return (import.meta.env.VITE_API_BASE_URL || CLOUD_API_BASE_URL).replace(/\/+$/, '');
   }
   return (import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000/api/v1').replace(/\/+$/, '');
 }
