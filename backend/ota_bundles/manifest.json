@@ -1,4 +1,4 @@
 {
-  "version": "1.0.3",
-  "notes": "Persistent mobile login across OTA updates + Cloud relay + Postgres ready"
+  "version": "1.0.4",
+  "notes": "Play-Store-style Update Available modal with live progress bar + What is New + Stay Logged In"
 }
