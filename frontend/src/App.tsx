@@ -2,7 +2,7 @@ import React, { Suspense, lazy, useEffect } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AgriProvider } from './context/AgriContext';
-import { ChristmasSnowfall } from './components/ChristmasSnowfall';
+import { NewYearCelebration } from './components/NewYearCelebration';
 import { initOtaUpdater } from './services/otaUpdater';
 import { Layout } from './components/Layout';
 import { ProtectedRoute } from './components/ProtectedRoute';
@@ -78,7 +78,7 @@ export default function App() {
 
   return (
     <AgriProvider>
-      <ChristmasSnowfall />
+      <NewYearCelebration />
       {isNative && (
         <Suspense fallback={null}>
           <OtaUpdateModal />

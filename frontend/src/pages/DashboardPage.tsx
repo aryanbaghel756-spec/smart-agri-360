@@ -104,15 +104,15 @@ export const DashboardPage: React.FC = () => {
   const greeting =
     lang === 'hi'
       ? hour < 12
-        ? '🎄 मेरी क्रिसमस व सुप्रभात'
+        ? '🎉 नववर्ष 2027 व सुप्रभात'
         : hour < 17
-          ? '🎄 मेरी क्रिसमस व नमस्ते'
-          : '🎄 मेरी क्रिसमस व शुभ संध्या'
+          ? '🎉 नववर्ष 2027 की शुभकामनाएँ'
+          : '🎉 नववर्ष 2027 व शुभ संध्या'
       : hour < 12
-        ? '🎄 Merry Christmas, Morning'
+        ? '🎉 Happy New Year 2027, Morning'
         : hour < 17
-          ? '🎄 Merry Christmas'
-          : '🎄 Merry Christmas, Evening';
+          ? '🎉 Happy New Year 2027'
+          : '🎉 Happy New Year 2027, Evening';
 
   const totalSlots = 18;
   const hydratedSlots = Math.min(
@@ -351,13 +351,13 @@ export const DashboardPage: React.FC = () => {
 
   return (
     <div className="mx-auto w-full max-w-[1380px] min-w-0 space-y-4 sm:space-y-5">
-      {/* MOBILE / ANDROID APP EXCLUSIVE CHRISTMAS HERO CARD (< md) */}
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-800 via-emerald-700 to-rose-700/90 p-5 text-white shadow-lg transition-all duration-300 md:hidden">
+      {/* MOBILE / ANDROID APP EXCLUSIVE NEW YEAR 2027 HERO CARD (< md) */}
+      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-emerald-900 to-indigo-900 p-5 text-white shadow-lg ring-1 ring-amber-400/20 transition-all duration-300 md:hidden">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-0.5 text-[10px] font-semibold text-amber-100 backdrop-blur-sm">
-              <span>❄️</span>
-              <span>{todayLabel} · Holiday Edition</span>
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/20 px-2.5 py-0.5 text-[10px] font-semibold text-amber-200 ring-1 ring-amber-300/30 backdrop-blur-sm">
+              <span>✨</span>
+              <span>{todayLabel} · New Year 2027</span>
             </div>
             <h1 className="mt-1.5 truncate text-xl font-bold tracking-tight">
               {greeting}, {user?.name?.split(' ')[0] || 'Farmer'}!

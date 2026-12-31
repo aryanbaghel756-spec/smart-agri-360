@@ -65,7 +65,7 @@ export const LandingPage: React.FC = () => {
   const activeFarm = user?.farmName || saved?.farmName;
 
   return (
-    <div className="safe-top safe-bottom flex min-h-screen w-full flex-col justify-between overflow-x-hidden bg-gradient-to-b from-emerald-950 via-emerald-900 to-[#f7f8f7] text-slate-900">
+    <div className="safe-top safe-bottom flex min-h-screen w-full flex-col justify-between overflow-x-hidden bg-gradient-to-b from-slate-950 via-emerald-950 to-[#f7f8f7] text-slate-900">
       {/* Compact Native App Status Strip (No Website Navbar) */}
       <header className="px-4 pb-2 pt-3">
         <div className="mx-auto flex max-w-lg items-center justify-between">
@@ -76,8 +76,8 @@ export const LandingPage: React.FC = () => {
             <div>
               <div className="flex items-center gap-1.5">
                 <span className="text-sm font-bold tracking-tight text-white">Smart Agri 360</span>
-                <span className="rounded-full bg-rose-500/90 px-2 py-0.5 text-[10px] font-bold text-white">
-                  🎄 v1.0.8
+                <span className="rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-bold text-slate-950">
+                  🎉 v1.0.10
                 </span>
               </div>
               <p className="text-[11px] font-medium text-emerald-200/90">
@@ -102,7 +102,7 @@ export const LandingPage: React.FC = () => {
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-800">
               <Sparkles className="h-3.5 w-3.5 text-emerald-600" />
-              {lang === 'hi' ? 'ESP32 लाइव • क्रिसमस एडिशन' : 'Holiday Edition · Live IoT'}
+              {lang === 'hi' ? 'ESP32 लाइव • नववर्ष 2027 एडिशन' : 'New Year 2027 · Live IoT'}
             </span>
             <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700">
               <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />

@@ -16,38 +16,38 @@ const MOOD_CONFIG: Record<
   }
 > = {
   HAPPY: {
-    accentBg: 'bg-gradient-to-br from-emerald-50/90 via-white to-rose-50/50',
+    accentBg: 'bg-gradient-to-br from-emerald-50/90 via-white to-amber-50/60',
     badgeBg: 'bg-emerald-700 text-white',
-    border: 'border-emerald-200/90',
-    titleEn: '🎄 Festive Plant is Happy & Hydrated',
-    titleHi: '🎄 क्रिसमस पौधा खुश और स्वस्थ है',
-    descEn: 'Soil moisture is cozy and optimal. Snowflakes outside, thriving leaves inside!',
-    descHi: 'मिट्टी में नमी बिल्कुल सही है। क्रिसमस की ठंड में आपका पौधा खुशहाल है!',
+    border: 'border-amber-200/90',
+    titleEn: '🎉 Happy New Year! Plant is Thriving',
+    titleHi: '🎉 नववर्ष की शुभकामनाएँ! पौधा स्वस्थ है',
+    descEn: 'Soil moisture is optimal. Wishing you a green, prosperous & joyful 2027!',
+    descHi: 'मिट्टी में नमी बिल्कुल सही है। नया साल 2027 हरियाली और खुशहाली से भरा हो!',
   },
   THIRSTY: {
-    accentBg: 'bg-gradient-to-br from-amber-50/85 via-white to-rose-50/40',
+    accentBg: 'bg-gradient-to-br from-amber-50/90 via-white to-indigo-50/40',
     badgeBg: 'bg-amber-600 text-white',
     border: 'border-amber-200/90',
-    titleEn: '❄️ Plant Wants a Warm Sip of Water',
-    titleHi: '❄️ पौधे को पानी की जरूरत है',
+    titleEn: '✨ New Year Sip Needed',
+    titleHi: '✨ पौधे को पानी की जरूरत है',
     descEn: 'Settled moisture is below target. Pulse-Soak cycle manages watering gently.',
     descHi: 'मिट्टी सूख रही है। रुक-रुक कर सिंचाई (Pulse-Soak) पानी दे रही है।',
   },
   DRINKING: {
-    accentBg: 'bg-gradient-to-br from-sky-50/85 via-white to-emerald-50/60',
+    accentBg: 'bg-gradient-to-br from-sky-50/85 via-white to-amber-50/50',
     badgeBg: 'bg-blue-600 text-white',
     border: 'border-blue-200/90',
-    titleEn: '🎅 Refreshing Holiday Hydration On',
-    titleHi: '🎅 पौधा अभी पानी पी रहा है',
-    descEn: 'Pump is actively pulsing fresh water toward your festive plant.',
-    descHi: 'मोटर चालू है और आपके क्रिसमस पौधे को ताजा पानी मिल रहा है।',
+    titleEn: '🥂 Refreshing 2027 Hydration On',
+    titleHi: '🥂 पौधा अभी पानी पी रहा है',
+    descEn: 'Pump is actively pulsing fresh water to kick off a healthy New Year.',
+    descHi: 'मोटर चालू है और आपके पौधे को ताजा पानी मिल रहा है।',
   },
   RAIN: {
-    accentBg: 'bg-gradient-to-br from-indigo-50/85 via-white to-sky-50/60',
+    accentBg: 'bg-gradient-to-br from-indigo-50/85 via-white to-amber-50/40',
     badgeBg: 'bg-indigo-600 text-white',
     border: 'border-indigo-200/90',
-    titleEn: '☃️ Winter Rain / Mist — Pump Paused',
-    titleHi: '☃️ बारिश हो रही है — पंप रुका है',
+    titleEn: '🎆 New Year Rain — Pump Paused',
+    titleHi: '🎆 बारिश हो रही है — पंप रुका है',
     descEn: 'Moisture sensor detects rain. Auto irrigation paused to save tank water.',
     descHi: 'बारिश सेंसर सक्रिय है — पानी बचाने के लिए ऑटो पंप रुका है।',
   },
@@ -55,7 +55,7 @@ const MOOD_CONFIG: Record<
     accentBg: 'bg-gradient-to-br from-rose-50/90 via-white to-amber-50/50',
     badgeBg: 'bg-rose-600 text-white',
     border: 'border-rose-200/90',
-    titleEn: '🔔 Holiday Safety Alert Active',
+    titleEn: '🔔 Safety Alert Active',
     titleHi: '🔔 सुरक्षा चेतावनी सक्रिय',
     descEn: 'Check Tank Reserve, PIR Motion Perimeter, or Runtime Safety Lock.',
     descHi: 'टंकी का स्तर, PIR जानवर हलचल या सुरक्षा लॉक जांचें।',
@@ -72,9 +72,9 @@ const AnimePlantMascot: React.FC<{
   const isRain = mood === 'RAIN';
 
   return (
-    <div className="relative flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-emerald-200/80 bg-gradient-to-b from-sky-50 via-white to-rose-50/40 shadow-sm">
-      {/* Subtle Festive Snowflakes inside Portrait */}
-      <span className="animate-anime-sparkle absolute left-1.5 top-1 text-[10px]">❄️</span>
+    <div className="relative flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-amber-200/80 bg-gradient-to-b from-indigo-50 via-white to-amber-50/60 shadow-sm">
+      {/* Subtle New Year Sparkle inside Portrait */}
+      <span className="animate-anime-sparkle absolute left-1.5 top-1 text-[10px] text-amber-500">✦</span>
       {(isDrinking || isRain) && (
         <div className="pointer-events-none absolute inset-0 flex justify-around px-3 pt-1">
           <span className="animate-anime-drop h-2.5 w-1.5 rounded-full bg-blue-500/80" />
@@ -103,12 +103,12 @@ const AnimePlantMascot: React.FC<{
         </span>
       )}
 
-      {/* Decorated Christmas Kawaii Anime Sprout Character SVG */}
+      {/* New Year 2027 Kawaii Anime Sprout Character SVG */}
       <svg
         viewBox="0 0 100 100"
         className={`h-20 w-20 ${mood === 'HAPPY' || isDrinking ? 'animate-anime-float' : ''}`}
       >
-        {/* Evergreen Stem & Leaves with Santa Hat & Ornaments */}
+        {/* Evergreen Stem & Leaves with New Year Party Hat & Golden Garland */}
         <g className={isSad ? 'animate-anime-droop' : 'animate-anime-sway'}>
           {/* Stem */}
           <path
@@ -133,22 +133,23 @@ const AnimePlantMascot: React.FC<{
             strokeWidth="2"
           />
 
-          {/* Christmas Fairy String & Twinkling Ornaments */}
+          {/* New Year Twinkling Garland & Ornaments */}
           <path
             d="M25 32 Q50 42 75 30"
-            stroke="#eab308"
+            stroke="#f59e0b"
             strokeWidth="1.2"
             fill="none"
             strokeDasharray="2 2"
           />
-          <circle cx="27" cy="34" r="3" fill="#ef4444" className="animate-twinkle" />
-          <circle cx="50" cy="39" r="2.8" fill="#facc15" className="animate-twinkle" />
+          <circle cx="27" cy="34" r="3" fill="#facc15" className="animate-twinkle" />
+          <circle cx="50" cy="39" r="2.8" fill="#6366f1" className="animate-twinkle" />
           <circle cx="72" cy="33" r="3" fill="#38bdf8" className="animate-twinkle" />
 
-          {/* Cozy Red & White Santa Hat on Top */}
-          <path d="M40 24 Q50 6 63 14 L58 25 Z" fill="#dc2626" stroke="#991b1b" strokeWidth="1.4" />
-          <rect x="38" y="23" width="22" height="5" rx="2.5" fill="#ffffff" stroke="#e2e8f0" strokeWidth="1" />
-          <circle cx="64" cy="14" r="3.4" fill="#ffffff" stroke="#e2e8f0" strokeWidth="1" />
+          {/* Midnight Indigo & Gold New Year Party Hat */}
+          <path d="M40 24 L51 6 L61 24 Z" fill="#312e81" stroke="#1e1b4b" strokeWidth="1.4" />
+          <path d="M44.5 16.5 L57 16.5" stroke="#facc15" strokeWidth="2" />
+          <rect x="38" y="23" width="24" height="5" rx="2.5" fill="#f59e0b" stroke="#d97706" strokeWidth="1" />
+          <circle cx="51" cy="6" r="3.4" fill="#fde047" stroke="#eab308" strokeWidth="1" className="animate-twinkle" />
         </g>
 
         {/* Soil Rim */}
@@ -161,18 +162,18 @@ const AnimePlantMascot: React.FC<{
           stroke="#9a3412"
           strokeWidth="2"
         />
-        {/* Cozy Festive Holiday Pot Scarf Collar */}
+        {/* Celebratory New Year Gold-Trimmed Pot Collar */}
         <rect
           x="21"
           y="53"
           width="58"
           height="9"
           rx="4"
-          fill="#dc2626"
-          stroke="#991b1b"
+          fill="#312e81"
+          stroke="#1e1b4b"
           strokeWidth="1.8"
         />
-        <rect x="26" y="55" width="48" height="2.2" rx="1" fill="#fde047" opacity="0.85" />
+        <rect x="26" y="55" width="48" height="2.2" rx="1" fill="#fde047" opacity="0.95" />
 
         {/* Rich Expressive Anime Face */}
         <g className="animate-anime-blink">
@@ -208,11 +209,11 @@ const AnimePlantMascot: React.FC<{
           )}
         </g>
 
-        {/* Rosy Winter Cheeks */}
+        {/* Warm Cheeks */}
         <ellipse cx="33" cy="77.5" rx="3.6" ry="2" fill="#fecdd3" opacity="0.9" />
         <ellipse cx="67" cy="77.5" rx="3.6" ry="2" fill="#fecdd3" opacity="0.9" />
 
-        {/* Reindeer Red Nose Glow when Alert */}
+        {/* Alert Nose Pulse when Alert */}
         {mood === 'ALERT' && <circle cx="50" cy="75.5" r="2.2" fill="#ef4444" className="animate-twinkle" />}
 
         {/* Expressive Mouth */}
@@ -279,7 +280,7 @@ export const PlantMoodCard: React.FC = React.memo(() => {
               </span>
               <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-slate-600">
                 <Radio className="h-3 w-3 text-emerald-600" />
-                {lang === 'hi' ? '🎄 क्रिसमस OLED मिरर' : '🎄 Festive OLED Mirror'}
+                {lang === 'hi' ? '🎉 नववर्ष 2027 OLED मिरर' : '🎉 New Year OLED Mirror'}
               </span>
             </div>
 

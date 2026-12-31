@@ -177,15 +177,15 @@
   }
 }
 
-@keyframes snowFall {
+@keyframes confettiFall {
   0% {
-    transform: translate3d(0, -5vh, 0) rotate(0deg);
+    transform: translate3d(0, -5vh, 0) rotate(0deg) rotateY(0deg);
   }
   50% {
-    transform: translate3d(14px, 52vh, 0) rotate(180deg);
+    transform: translate3d(16px, 52vh, 0) rotate(180deg) rotateY(180deg);
   }
   100% {
-    transform: translate3d(-10px, 108vh, 0) rotate(360deg);
+    transform: translate3d(-12px, 108vh, 0) rotate(360deg) rotateY(360deg);
   }
 }
 
@@ -212,8 +212,8 @@
   animation: modalPop 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.animate-snowfall {
-  animation-name: snowFall;
+.animate-confetti {
+  animation-name: confettiFall;
   animation-timing-function: linear;
   animation-iteration-count: infinite;
   will-change: transform;
@@ -226,7 +226,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-snowfall,
+  .animate-confetti,
   .animate-anime-float,
   .animate-anime-sway,
   .animate-anime-droop,
