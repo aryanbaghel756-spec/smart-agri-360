@@ -41,7 +41,13 @@ def evaluate_sensor_reliability(
         if abs(payload.soil.zone_a - prev.soil_zone_a) > 45:
             health["soilA"] = "WARN"
 
-    if math.isnan(payload.environment.temperature) or payload.environment.humidity <= 0:
+    if (
+        math.isnan(payload.environment.temperature)
+        or math.isinf(payload.environment.temperature)
+        or math.isnan(payload.environment.humidity)
+        or math.isinf(payload.environment.humidity)
+        or payload.environment.humidity <= 0
+    ):
         health["dht11"] = "FAULT"
 
     if payload.rain_detected and payload.environment.humidity < 25:

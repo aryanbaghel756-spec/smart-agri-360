@@ -240,7 +240,7 @@ const AnimePlantMascot: React.FC<{
   );
 };
 
-export const PlantMoodCard: React.FC = () => {
+export const PlantMoodCard: React.FC = React.memo(() => {
   const { telemetry, lang } = useAgri();
   const cfg = MOOD_CONFIG[telemetry.plantMood];
 
@@ -339,4 +339,4 @@ export const PlantMoodCard: React.FC = () => {
       </div>
     </div>
   );
-};
+});

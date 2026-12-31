@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { FlaskConical } from 'lucide-react';
 import { useAgri } from '../context/AgriContext';
 import { SoilTestRecord } from '../types/agri';
@@ -12,6 +12,13 @@ export const SoilTestingPage: React.FC = () => {
   const [source, setSource] = useState<SoilTestRecord['source']>('Manual Soil Health Card');
   const [notes, setNotes] = useState('');
   const [statusMsg, setStatusMsg] = useState('');
+  const timerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    };
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -26,7 +33,8 @@ export const SoilTestingPage: React.FC = () => {
     });
     setNotes('');
     setStatusMsg(lang === 'hi' ? 'मिट्टी परीक्षण रिकॉर्ड सेव हो गया' : 'Soil test record saved!');
-    setTimeout(() => setStatusMsg(''), 3000);
+    if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    timerRef.current = window.setTimeout(() => setStatusMsg(''), 3000);
   };
 
   return (

@@ -1,5 +1,6 @@
 from collections import defaultdict, deque
 from datetime import datetime, timedelta, timezone
+import threading
 import time
 from typing import Deque, Dict
 
@@ -60,9 +61,11 @@ def decode_access_token(token: str) -> str:
 class SlidingWindowRateLimiter:
     """Rate limiter backed by Redis when connected, with in-memory fallback."""
 
-    def __init__(self, max_requests: int = 10, window_seconds: int = 60) -> None:
+    def __init__(self, max_requests: int = 10, window_seconds: int = 60, max_buckets: int = 5000) -> None:
         self.max_requests = max_requests
         self.window_seconds = window_seconds
+        self.max_buckets = max_buckets
+        self._lock = threading.Lock()
         self._hits: Dict[str, Deque[float]] = defaultdict(deque)
 
     def check(self, key: str) -> None:
@@ -78,15 +81,24 @@ class SlidingWindowRateLimiter:
             return
 
         now = time.monotonic()
-        bucket = self._hits[key]
-        while bucket and now - bucket[0] > self.window_seconds:
-            bucket.popleft()
-        if len(bucket) >= self.max_requests:
-            raise HTTPException(
-                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                detail="Too many attempts. Please wait a minute and retry.",
-            )
-        bucket.append(now)
+        with self._lock:
+            if len(self._hits) >= self.max_buckets:
+                stale = [
+                    k for k, q in self._hits.items()
+                    if not q or (now - q[-1] > self.window_seconds)
+                ]
+                for k in stale:
+                    del self._hits[k]
+            bucket = self._hits[key]
+            while bucket and now - bucket[0] > self.window_seconds:
+                bucket.popleft()
+            if len(bucket) >= self.max_requests:
+                raise HTTPException(
+                    status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                    detail="Too many attempts. Please wait a minute and retry.",
+                )
+            bucket.append(now)
 
 
 auth_rate_limiter = SlidingWindowRateLimiter(max_requests=15, window_seconds=60)
+ai_scan_rate_limiter = SlidingWindowRateLimiter(max_requests=12, window_seconds=60)

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { Camera as CapCamera, CameraResultType, CameraSource } from '@capacitor/camera';
 import {
@@ -61,11 +61,59 @@ export const CropHealthPage: React.FC = () => {
 
   const latestSoil = soilTests[0];
 
-  const handleBrowserFilePick = (e: React.ChangeEvent<HTMLInputElement>) => {
+  // Prevent ObjectURL memory leak when replacing or unmounting preview
+  useEffect(() => {
+    return () => {
+      if (previewUrl && previewUrl.startsWith('blob:')) {
+        URL.revokeObjectURL(previewUrl);
+      }
+    };
+  }, [previewUrl]);
+
+  const compressImageIfNeeded = async (file: File): Promise<File> => {
+    if (file.size <= 1_200_000) return file;
+    return new Promise((resolve) => {
+      const img = new Image();
+      const tmpUrl = URL.createObjectURL(file);
+      img.onload = () => {
+        URL.revokeObjectURL(tmpUrl);
+        const maxDim = 1600;
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(file);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        canvas.toBlob(
+          (blob) => {
+            if (blob && blob.size < file.size) {
+              resolve(new File([blob], file.name.replace(/\.[^.]+$/, '.jpg'), { type: 'image/jpeg' }));
+            } else {
+              resolve(file);
+            }
+          },
+          'image/jpeg',
+          0.85
+        );
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(tmpUrl);
+        resolve(file);
+      };
+      img.src = tmpUrl;
+    });
+  };
+
+  const handleBrowserFilePick = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    setSelectedFile(file);
-    setPreviewUrl(URL.createObjectURL(file));
+    const optimized = await compressImageIfNeeded(file);
+    setSelectedFile(optimized);
+    setPreviewUrl(URL.createObjectURL(optimized));
     setScanError('');
   };
 

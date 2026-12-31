@@ -438,7 +438,7 @@ def test_plant_scan_camera_upload_endpoint(client: TestClient, monkeypatch):
             }
 
     monkeypatch.setattr(settings, "gemini_api_key", "test-key")
-    monkeypatch.setattr(plant_scan_service.httpx, "post", lambda *a, **kw: FakeResp())
+    monkeypatch.setattr(plant_scan_service._gemini_http_client, "post", lambda *a, **kw: FakeResp())
 
     res = client.post(
         f"/api/v1/farms/{farm_id}/plant-scan",
@@ -518,3 +518,72 @@ def test_farmer_username_and_name_login(client: TestClient):
         json={"phone": "Neeraj Kumar", "password": "1234"},
     )
     assert by_name.status_code == 200, by_name.text
+
+
+def test_security_headers_analytics_summary_and_ai_edge_cases(client: TestClient, monkeypatch):
+    import math
+    from app.core.config import settings
+    from app.schemas.schemas import EnvironmentPayload, SoilPayload, TelemetryIngestRequest
+    from app.services import plant_scan_service
+    from app.services.telemetry_service import evaluate_sensor_reliability
+
+    # 1. Security headers verified on responses
+    health_res = client.get("/health")
+    assert health_res.status_code == 200
+    assert health_res.headers.get("x-content-type-options") == "nosniff"
+    assert health_res.headers.get("x-frame-options") == "DENY"
+    assert health_res.headers.get("referrer-policy") == "strict-origin-when-cross-origin"
+
+    # 2. Analytics SQL aggregation summary check
+    farmer = _register_and_login(client, "+919900000088", "audit123", "Audit Farmer")
+    hdr = {"Authorization": f"Bearer {farmer['access_token']}"}
+    farm_id = farmer["user"]["farm_id"]
+    summary = client.get(f"/api/v1/farms/{farm_id}/analytics/summary", headers=hdr)
+    assert summary.status_code == 200
+    assert summary.json() == {
+        "total_readings": 0,
+        "total_irrigation_cycles": 0,
+        "total_pump_seconds": 0,
+    }
+
+    # 3. Sensor reliability detects NaN DHT11 values as FAULT
+    req = TelemetryIngestRequest(
+        device_id="SA360-001",
+        soil=SoilPayload(zone_a=45),
+        environment=EnvironmentPayload(temperature=25.0, humidity=50.0),
+        water_level=80,
+    )
+    req.environment.temperature = math.nan
+    rel = evaluate_sensor_reliability(req, None)
+    assert rel["dht11"] == "FAULT"
+
+    # 4. Gemini markdown-fenced JSON parsing resilience
+    class FencedResp:
+        status_code = 200
+        def raise_for_status(self):
+            return None
+        def json(self):
+            return {
+                "candidates": [
+                    {
+                        "content": {
+                            "parts": [
+                                {
+                                    "text": '```json\n{"is_plant": true, "plant_name": "Wheat (Gehun)", "health_status": "Healthy", "infection_name": "None Detected"}\n```'
+                                }
+                            ]
+                        }
+                    }
+                ]
+            }
+
+    with monkeypatch.context() as m:
+        m.setattr(settings, "gemini_api_key", "test-key")
+        m.setattr(plant_scan_service._gemini_http_client, "post", lambda *a, **kw: FencedResp())
+        scan = client.post(
+            f"/api/v1/farms/{farm_id}/plant-scan",
+            headers=hdr,
+            files={"image": ("wheat.jpg", b"\xff\xd8\xff\xe0imgbytes", "image/jpeg")},
+        )
+        assert scan.status_code == 200, scan.text
+        assert scan.json()["plant_name"] == "Wheat (Gehun)"

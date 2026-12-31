@@ -1,7 +1,9 @@
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.core.deps import get_owned_farm
+from app.core.security import ai_scan_rate_limiter
 from app.db.database import get_db
 from app.models.models import (
     Device,
@@ -168,6 +170,23 @@ async def scan_farm_plant_photo(
     farm: Farm = Depends(get_owned_farm),
     db: Session = Depends(get_db),
 ):
+    ai_scan_rate_limiter.check(f"plant_scan:{farm.user_id}")
+    max_upload = 8 * 1024 * 1024
+    chunks = []
+    total = 0
+    while True:
+        chunk = await image.read(65536)
+        if not chunk:
+            break
+        total += len(chunk)
+        if total > max_upload:
+            raise HTTPException(
+                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                detail="Image must be under 8 MB.",
+            )
+        chunks.append(chunk)
+    content = b"".join(chunks)
+
     latest_soil = (
         db.query(SoilTest)
         .filter(SoilTest.farm_id == farm.id)
@@ -183,7 +202,6 @@ async def scan_farm_plant_photo(
         if dev
         else None
     )
-    content = await image.read()
     return scan_plant_from_image(
         image_bytes=content,
         content_type=image.content_type or "image/jpeg",
@@ -198,17 +216,28 @@ def farm_analytics_summary(
     farm: Farm = Depends(get_owned_farm),
     db: Session = Depends(get_db),
 ):
-    devices = db.query(Device).filter(Device.farm_id == farm.id).all()
-    device_ids = [d.id for d in devices]
+    device_ids = [
+        d_id for (d_id,) in db.query(Device.id).filter(Device.farm_id == farm.id).all()
+    ]
     if not device_ids:
         return {"total_readings": 0, "total_irrigation_cycles": 0, "total_pump_seconds": 0}
 
     readings_count = (
-        db.query(SensorReading).filter(SensorReading.device_id.in_(device_ids)).count()
+        db.query(func.count(SensorReading.id))
+        .filter(SensorReading.device_id.in_(device_ids))
+        .scalar()
+        or 0
     )
-    logs = db.query(IrrigationLog).filter(IrrigationLog.device_id.in_(device_ids)).all()
+    total_cycles, total_seconds = (
+        db.query(
+            func.count(IrrigationLog.id),
+            func.coalesce(func.sum(IrrigationLog.duration_sec), 0),
+        )
+        .filter(IrrigationLog.device_id.in_(device_ids))
+        .one()
+    )
     return {
-        "total_readings": readings_count,
-        "total_irrigation_cycles": len(logs),
-        "total_pump_seconds": sum(l.duration_sec for l in logs),
+        "total_readings": int(readings_count),
+        "total_irrigation_cycles": int(total_cycles or 0),
+        "total_pump_seconds": int(total_seconds or 0),
     }

@@ -224,3 +224,21 @@
   transform-origin: center;
   animation: festiveTwinkle 1.6s ease-in-out infinite;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-snowfall,
+  .animate-anime-float,
+  .animate-anime-sway,
+  .animate-anime-droop,
+  .animate-anime-blink,
+  .animate-anime-drop,
+  .animate-anime-drop-delay,
+  .animate-anime-sparkle,
+  .animate-twinkle,
+  .animate-page-enter,
+  .animate-sheet-up,
+  .animate-modal-pop {
+    animation: none !important;
+    transition: none !important;
+  }
+}

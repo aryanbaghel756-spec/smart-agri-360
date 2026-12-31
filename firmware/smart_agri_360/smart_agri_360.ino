@@ -62,6 +62,7 @@ unsigned long lastLoopMs = 0;
 unsigned long lastTelemetryMs = 0;
 unsigned long lastBtnDebounce = 0;
 unsigned long lastMqttAttempt = 0;
+unsigned long lastWifiAttempt = 0;
 bool prevPumpPublished = false;
 String prevModePublished = "";
 
@@ -132,15 +133,25 @@ void flushOfflineLogs() {
   File f = LittleFS.open(OFFLINE_LOG_PATH, FILE_READ);
   if (!f) return;
   String topic = String("smartagri/") + DEVICE_UID + "/telemetry";
-  while (f.available()) {
+  bool allSent = true;
+  int sentCount = 0;
+  while (f.available() && sentCount < 40) {
     String line = f.readStringUntil('\n');
     line.trim();
     if (line.length() > 10) {
-      mqtt.publish(topic.c_str(), line.c_str());
+      if (!mqtt.publish(topic.c_str(), line.c_str())) {
+        allSent = false;
+        break;
+      }
+      sentCount++;
+      mqtt.loop();
     }
   }
+  bool remaining = f.available();
   f.close();
-  LittleFS.remove(OFFLINE_LOG_PATH);
+  if (allSent && !remaining) {
+    LittleFS.remove(OFFLINE_LOG_PATH);
+  }
 }
 
 void applyCommandAction(const String& action);
@@ -235,11 +246,18 @@ void onMqttMessage(char* topic, byte* payload, unsigned int length) {
   if (tStr.endsWith("/commands")) {
     applyCommandAction(doc["action"] | "");
   } else if (tStr.endsWith("/config")) {
-    if (doc.containsKey("zoneAMinMoisture")) soilMinStart = doc["zoneAMinMoisture"];
-    if (doc.containsKey("zoneATargetMoisture")) soilTargetStop = doc["zoneATargetMoisture"];
-    if (doc.containsKey("minWaterLevelPct")) tankMinSafe = doc["minWaterLevelPct"];
+    if (doc.containsKey("zoneAMinMoisture")) {
+      soilMinStart = constrain(doc["zoneAMinMoisture"].as<int>(), 10, 85);
+    }
+    if (doc.containsKey("zoneATargetMoisture")) {
+      soilTargetStop = constrain(doc["zoneATargetMoisture"].as<int>(), min(90, soilMinStart + 5), 95);
+    }
+    if (doc.containsKey("minWaterLevelPct")) {
+      tankMinSafe = constrain(doc["minWaterLevelPct"].as<int>(), 5, 80);
+    }
     if (doc.containsKey("maxPumpRuntimeSec")) {
-      maxPumpMs = (unsigned long)doc["maxPumpRuntimeSec"].as<int>() * 1000UL;
+      int sec = constrain(doc["maxPumpRuntimeSec"].as<int>(), 10, 600);
+      maxPumpMs = (unsigned long)sec * 1000UL;
     }
   }
 }
@@ -256,6 +274,7 @@ void handleSerialCommands() {
 
 void setup() {
   Serial.begin(115200);
+  Serial.setTimeout(50);
   pinMode(PIN_RAIN, INPUT);
   pinMode(PIN_PIR, INPUT);
   pinMode(PIN_BTN_MANUAL, INPUT_PULLUP);
@@ -284,9 +303,11 @@ void setup() {
   // Always expose SmartAgri-SA360-001 SoftAP (192.168.4.1) so phone can always connect directly
   startLocalWebAndWifiPortal(wifiSsid.length() == 0);
   if (wifiSsid.length() > 0) {
+    WiFi.setAutoReconnect(true);
     WiFi.begin(wifiSsid.c_str(), wifiPass.c_str());
   }
 
+  mqtt.setBufferSize(512);
   mqtt.setServer(mqttHost.c_str(), DEFAULT_MQTT_PORT);
   mqtt.setCallback(onMqttMessage);
 }
@@ -310,6 +331,14 @@ void loop() {
     lastBtnDebounce = now;
   }
   lastBtnState = btn;
+
+  // Periodic Wi-Fi recovery if router temporarily drops
+  if (!portalActive && wifiSsid.length() > 0 && WiFi.status() != WL_CONNECTED) {
+    if (now - lastWifiAttempt > 30000) {
+      lastWifiAttempt = now;
+      WiFi.reconnect();
+    }
+  }
 
   // Non-blocking MQTT reconnect
   if (!portalActive && WiFi.status() == WL_CONNECTED) {

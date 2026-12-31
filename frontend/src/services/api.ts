@@ -65,32 +65,106 @@ export function setAuthToken(token: string | null): void {
   }
 }
 
+const DEFAULT_TIMEOUT_MS = 15000;
+const UPLOAD_TIMEOUT_MS = 45000;
+const TRANSIENT_STATUSES = new Set([502, 503, 504]);
+const inflightGets = new Map<string, Promise<unknown>>();
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => window.setTimeout(resolve, ms));
+}
+
+async function fetchWithTimeout(
+  url: string,
+  options: RequestInit,
+  timeoutMs: number
+): Promise<Response> {
+  const controller = new AbortController();
+  const externalSignal = options.signal;
+  if (externalSignal?.aborted) {
+    controller.abort();
+  }
+  const onExternalAbort = () => controller.abort();
+  externalSignal?.addEventListener('abort', onExternalAbort, { once: true });
+  const timerId = window.setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } finally {
+    window.clearTimeout(timerId);
+    externalSignal?.removeEventListener('abort', onExternalAbort);
+  }
+}
+
 export async function apiRequest<T>(
   path: string,
   options: RequestInit = {}
 ): Promise<T> {
-  const token = getAuthToken();
-  const headers = new Headers(options.headers || {});
-  if (!(options.body instanceof FormData) && !headers.has('Content-Type')) {
-    headers.set('Content-Type', 'application/json');
-  }
-  if (token) {
-    headers.set('Authorization', `Bearer ${token}`);
+  const method = (options.method || 'GET').toUpperCase();
+  const isFormData = options.body instanceof FormData;
+  const fullUrl = `${getApiBaseUrl()}${path}`;
+  const isIdempotentGet = method === 'GET' || method === 'HEAD';
+
+  if (isIdempotentGet && !options.signal) {
+    const existing = inflightGets.get(fullUrl);
+    if (existing) {
+      return existing as Promise<T>;
+    }
   }
 
-  const res = await fetch(`${getApiBaseUrl()}${path}`, {
-    ...options,
-    headers,
-  });
+  const execute = async (): Promise<T> => {
+    const token = getAuthToken();
+    const headers = new Headers(options.headers || {});
+    if (!isFormData && !headers.has('Content-Type')) {
+      headers.set('Content-Type', 'application/json');
+    }
+    if (token) {
+      headers.set('Authorization', `Bearer ${token}`);
+    }
 
-  if (res.status === 401) {
-    setAuthToken(null);
+    const timeoutMs = isFormData ? UPLOAD_TIMEOUT_MS : DEFAULT_TIMEOUT_MS;
+    const maxAttempts = isIdempotentGet ? 3 : 1;
+
+    let lastErr: unknown;
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
+      try {
+        const res = await fetchWithTimeout(fullUrl, { ...options, headers }, timeoutMs);
+        if (TRANSIENT_STATUSES.has(res.status) && attempt + 1 < maxAttempts) {
+          await sleep(400 * 2 ** attempt);
+          continue;
+        }
+        if (res.status === 401) {
+          setAuthToken(null);
+        }
+        const payload = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          const detail = payload?.detail || payload?.message || `HTTP ${res.status}`;
+          throw new Error(typeof detail === 'string' ? detail : JSON.stringify(detail));
+        }
+        return payload as T;
+      } catch (err) {
+        lastErr = err;
+        const isAbort = err instanceof DOMException && err.name === 'AbortError';
+        if (attempt + 1 < maxAttempts && !options.signal?.aborted) {
+          await sleep(400 * 2 ** attempt);
+          continue;
+        }
+        if (isAbort) {
+          throw new Error('Request timed out. Server may be waking up — please retry.');
+        }
+        throw err;
+      }
+    }
+    throw lastErr;
+  };
+
+  if (isIdempotentGet && !options.signal) {
+    const promise = execute().finally(() => {
+      inflightGets.delete(fullUrl);
+    });
+    inflightGets.set(fullUrl, promise);
+    return promise;
   }
 
-  const payload = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    const detail = payload?.detail || payload?.message || `HTTP ${res.status}`;
-    throw new Error(typeof detail === 'string' ? detail : JSON.stringify(detail));
-  }
-  return payload as T;
+  return execute();
 }

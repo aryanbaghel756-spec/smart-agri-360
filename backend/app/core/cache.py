@@ -13,14 +13,23 @@ class CacheClient:
     when a local Redis daemon is unavailable so offline/college demos keep running.
     """
 
-    def __init__(self) -> None:
+    def __init__(self, max_mem_entries: int = 2000) -> None:
         self._lock = threading.Lock()
         self._mem: Dict[str, Tuple[float, str]] = {}
+        self._max_mem_entries = max_mem_entries
         self._redis = None
         self._redis_connected = False
         self.hits = 0
         self.misses = 0
         self.connect()
+
+    def _prune_mem_locked(self, now: float) -> None:
+        expired = [k for k, (exp, _) in self._mem.items() if now >= exp]
+        for k in expired:
+            del self._mem[k]
+        while len(self._mem) >= self._max_mem_entries:
+            oldest_key = next(iter(self._mem))
+            del self._mem[oldest_key]
 
     def connect(self) -> bool:
         if not settings.redis_enabled:
@@ -72,10 +81,12 @@ class CacheClient:
                         del self._mem[key]
 
         if raw is None:
-            self.misses += 1
+            with self._lock:
+                self.misses += 1
             return None
 
-        self.hits += 1
+        with self._lock:
+            self.hits += 1
         try:
             return json.loads(raw)
         except json.JSONDecodeError:
@@ -90,8 +101,11 @@ class CacheClient:
             except Exception:
                 self._redis_connected = False
 
+        now = time.monotonic()
         with self._lock:
-            self._mem[key] = (time.monotonic() + ttl_seconds, encoded)
+            if len(self._mem) >= self._max_mem_entries:
+                self._prune_mem_locked(now)
+            self._mem[key] = (now + ttl_seconds, encoded)
 
     def delete(self, key: str) -> None:
         if self._redis_connected and self._redis is not None:

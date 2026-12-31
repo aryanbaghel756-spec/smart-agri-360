@@ -6,4 +6,22 @@ export default defineConfig({
   server: {
     port: 5173,
   },
+  build: {
+    target: 'es2020',
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'vendor-react': ['react', 'react-dom', 'react-router-dom'],
+          'vendor-charts': ['recharts'],
+          'vendor-icons': ['lucide-react'],
+          'vendor-capacitor': [
+            '@capacitor/core',
+            '@capacitor/camera',
+            '@capgo/capacitor-updater',
+            '@capgo/capacitor-native-biometric',
+          ],
+        },
+      },
+    },
+  },
 });

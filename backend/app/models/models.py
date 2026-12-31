@@ -7,6 +7,7 @@ from sqlalchemy import (
     DateTime,
     Float,
     ForeignKey,
+    Index,
     Integer,
     String,
     Text,
@@ -147,6 +148,9 @@ class SensorReading(Base):
     sensor_fault_flags = Column(Text, default="{}", nullable=False)
 
     device = relationship("Device", back_populates="readings")
+    __table_args__ = (
+        Index("ix_sensor_readings_device_recorded", "device_id", "recorded_at"),
+    )
 
 
 class IrrigationLog(Base):
@@ -167,6 +171,9 @@ class IrrigationLog(Base):
     stop_reason = Column(String(160), default="", nullable=False)
 
     device = relationship("Device", back_populates="irrigation_logs")
+    __table_args__ = (
+        Index("ix_irrigation_logs_device_started", "device_id", "started_at"),
+    )
 
 
 class Alert(Base):
@@ -183,6 +190,9 @@ class Alert(Base):
     message_hi = Column(Text, nullable=False)
     is_read = Column(Boolean, default=False, nullable=False)
     created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
+    __table_args__ = (
+        Index("ix_alerts_farm_type_created", "farm_id", "alert_type", "created_at"),
+    )
 
 
 class SoilTest(Base):

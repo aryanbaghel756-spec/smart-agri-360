@@ -1,7 +1,8 @@
 import base64
 import json
 import logging
-from typing import Any, Dict, Optional
+import re
+from typing import Any, Dict, List, Optional
 
 from fastapi import HTTPException, status
 import httpx
@@ -10,6 +11,21 @@ from app.core.config import settings
 from app.models.models import Farm, SensorReading, SoilTest
 
 logger = logging.getLogger(__name__)
+_gemini_http_client = httpx.Client(
+    timeout=httpx.Timeout(connect=8.0, read=30.0, write=15.0, pool=8.0)
+)
+
+
+def _strip_json_fences(raw_text: str) -> str:
+    cleaned = raw_text.strip()
+    fence = re.match(r"^```(?:json)?\s*(.*?)\s*```$", cleaned, flags=re.DOTALL | re.IGNORECASE)
+    return fence.group(1).strip() if fence else cleaned
+
+
+def _coerce_str_list(val: Any) -> List[str]:
+    if not isinstance(val, list):
+        return []
+    return [str(item).strip() for item in val if str(item).strip()]
 
 ALLOWED_IMAGE_TYPES = {
     "image/jpeg",
@@ -118,25 +134,46 @@ def scan_plant_from_image(
     for idx, model_name in enumerate(candidates):
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
         try:
-            resp = httpx.post(
+            resp = _gemini_http_client.post(
                 url,
                 params={"key": api_key},
                 json=payload,
-                timeout=30.0,
             )
             if resp.status_code in (404, 429, 503) and idx + 1 < len(candidates):
                 logger.warning("Gemini model %s returned %s, retrying fallback...", model_name, resp.status_code)
                 continue
             resp.raise_for_status()
             body = resp.json()
-            text = body["candidates"][0]["content"]["parts"][0]["text"]
+            cands = body.get("candidates") or []
+            if not cands:
+                raise ValueError("Empty AI candidate response (image may be unclear or safety-filtered)")
+            parts = cands[0].get("content", {}).get("parts") or []
+            text = _strip_json_fences(str(parts[0].get("text", ""))) if parts else ""
+            if not text:
+                raise ValueError("Empty response text from Vision AI")
             parsed = json.loads(text)
+            if not isinstance(parsed, dict):
+                raise ValueError("Unexpected non-object JSON response from Vision AI")
             break
+        except httpx.TimeoutException as exc:
+            last_exc = exc
+            logger.warning("Gemini Vision timed out (%s): %s", model_name, exc)
+            if idx + 1 < len(candidates):
+                continue
+            raise HTTPException(
+                status_code=status.HTTP_504_GATEWAY_TIMEOUT,
+                detail="Vision AI request timed out. Try a clearer, smaller photo or retry shortly.",
+            ) from exc
         except httpx.HTTPStatusError as exc:
             last_exc = exc
             logger.error("Gemini Vision HTTP error (%s): %s %s", model_name, exc.response.status_code, exc.response.text[:300])
             if exc.response.status_code in (404, 429, 503) and idx + 1 < len(candidates):
                 continue
+            if exc.response.status_code == 429:
+                raise HTTPException(
+                    status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                    detail="AI Vision quota temporarily busy. Please wait 30 seconds or use the Offline Symptom Checker below.",
+                ) from exc
             raise HTTPException(
                 status_code=status.HTTP_502_BAD_GATEWAY,
                 detail=f"Vision AI request failed (HTTP {exc.response.status_code}). Verify GEMINI_API_KEY.",
@@ -168,9 +205,10 @@ def scan_plant_from_image(
         "health_status": str(parsed.get("health_status") or "Unknown"),
         "infection_name": str(parsed.get("infection_name") or "None Detected"),
         "confidence_note": str(parsed.get("confidence_note") or ""),
-        "symptoms_observed": list(parsed.get("symptoms_observed") or []),
-        "organic_solutions": list(parsed.get("organic_solutions") or []),
-        "chemical_or_expert_treatment": list(parsed.get("chemical_or_expert_treatment") or []),
-        "preventive_tips": list(parsed.get("preventive_tips") or []),
-        "reference_sources": list(parsed.get("reference_sources") or ["ICAR / Krishi Vigyan Kendra Advisory"]),
+        "symptoms_observed": _coerce_str_list(parsed.get("symptoms_observed")),
+        "organic_solutions": _coerce_str_list(parsed.get("organic_solutions")),
+        "chemical_or_expert_treatment": _coerce_str_list(parsed.get("chemical_or_expert_treatment")),
+        "preventive_tips": _coerce_str_list(parsed.get("preventive_tips")),
+        "reference_sources": _coerce_str_list(parsed.get("reference_sources"))
+        or ["ICAR / Krishi Vigyan Kendra Advisory"],
     }

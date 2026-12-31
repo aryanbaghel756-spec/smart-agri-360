@@ -19,7 +19,7 @@ const SNOWFLAKES = [
   { left: '84%', size: 11, duration: 13.5, delay: -7.2, opacity: 0.45 },
 ];
 
-export const ChristmasSnowfall: React.FC = () => {
+export const ChristmasSnowfall: React.FC = React.memo(() => {
   return (
     <div
       aria-hidden="true"
@@ -42,4 +42,4 @@ export const ChristmasSnowfall: React.FC = () => {
       ))}
     </div>
   );
-};
+});

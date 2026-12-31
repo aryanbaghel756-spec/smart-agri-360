@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { INITIAL_SETTINGS, INITIAL_ZONE_CROPS } from '../data/demoData';
 import { apiRequest, getApiBaseUrl, getAuthToken, setAuthToken } from '../services/api';
 import {
@@ -160,6 +160,16 @@ export const AgriProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [pairedDevices, setPairedDevices] = useState<
     { id: string; name: string; status: 'online' | 'offline' }[]
   >([]);
+  const wsConnectedRef = useRef(false);
+  const refreshInflightRef = useRef<Promise<void> | null>(null);
+  wsConnectedRef.current = wsConnected;
+
+  const setIfChanged = useCallback(
+    <T,>(setter: React.Dispatch<React.SetStateAction<T>>, next: T) => {
+      setter((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next));
+    },
+    []
+  );
 
   const loadBootstrapFromBackend = useCallback(async (u: FarmerUser) => {
     try {
@@ -217,41 +227,68 @@ export const AgriProvider: React.FC<{ children: React.ReactNode }> = ({ children
       .finally(() => setAuthLoading(false));
   }, [loadBootstrapFromBackend]);
 
-  const refreshLiveData = useCallback(async () => {
-    if (!user) return;
+  const refreshLiveData = useCallback(
+    async (forceLatest = true) => {
+      if (!user) return;
+      if (refreshInflightRef.current) {
+        return refreshInflightRef.current;
+      }
 
-    try {
-      const [latestRes, histRes, logsRes, alertsRes, soilRes, settingsRes] = await Promise.all([
-        apiRequest<TelemetrySnapshot>(`/devices/${activeDeviceId}/telemetry/latest`),
-        apiRequest<HistoricalPoint[]>(`/devices/${activeDeviceId}/telemetry/history?limit=24`),
-        apiRequest<IrrigationLogEntry[]>(`/devices/${activeDeviceId}/irrigation/logs`),
-        apiRequest<AlertItem[]>('/alerts'),
-        apiRequest<SoilTestRecord[]>(`/farms/${user.farmId}/soil-tests`),
-        apiRequest<DeviceSettingsState>(`/devices/${activeDeviceId}/settings`),
-      ]);
+      const task = (async () => {
+        try {
+          const shouldFetchLatest = forceLatest || !wsConnectedRef.current;
+          const [latestRes, histRes, logsRes, alertsRes, soilRes, settingsRes] = await Promise.all([
+            shouldFetchLatest
+              ? apiRequest<TelemetrySnapshot>(`/devices/${activeDeviceId}/telemetry/latest`)
+              : Promise.resolve(null),
+            apiRequest<HistoricalPoint[]>(`/devices/${activeDeviceId}/telemetry/history?limit=24`),
+            apiRequest<IrrigationLogEntry[]>(`/devices/${activeDeviceId}/irrigation/logs`),
+            apiRequest<AlertItem[]>('/alerts'),
+            apiRequest<SoilTestRecord[]>(`/farms/${user.farmId}/soil-tests`),
+            apiRequest<DeviceSettingsState>(`/devices/${activeDeviceId}/settings`),
+          ]);
 
-      setTelemetry(latestRes);
-      setHistory(histRes);
-      setIrrigationLogs(logsRes);
-      setAlerts(alertsRes);
-      setSoilTests(soilRes);
-      setSettings(settingsRes);
-    } catch {
-      setTelemetry((prev) => ({
-        ...prev,
-        deviceId: activeDeviceId,
-        online: false,
-        isSimulated: false,
-        pumpStatus: false,
-      }));
-    }
-  }, [user, activeDeviceId]);
+          if (latestRes) setTelemetry(latestRes);
+          setIfChanged(setHistory, histRes);
+          setIfChanged(setIrrigationLogs, logsRes);
+          setIfChanged(setAlerts, alertsRes);
+          setIfChanged(setSoilTests, soilRes);
+          setIfChanged(setSettings, settingsRes);
+        } catch {
+          setTelemetry((prev) => ({
+            ...prev,
+            deviceId: activeDeviceId,
+            online: false,
+            isSimulated: false,
+            pumpStatus: false,
+          }));
+        } finally {
+          refreshInflightRef.current = null;
+        }
+      })();
 
-  // Live WebSocket stream + 15s sync for history, logs, and alerts
+      refreshInflightRef.current = task;
+      return task;
+    },
+    [user, activeDeviceId, setIfChanged]
+  );
+
+  // Live WebSocket stream + visibility-aware 15s sync for history, logs, and alerts
   useEffect(() => {
     if (!user) return;
-    refreshLiveData();
-    const pollId = setInterval(refreshLiveData, 15000);
+    void refreshLiveData(true);
+    const pollId = window.setInterval(() => {
+      if (document.visibilityState !== 'hidden') {
+        void refreshLiveData(false);
+      }
+    }, 15000);
+
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        void refreshLiveData(true);
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
 
     let ws: WebSocket | null = null;
     let reconnectTimer: number | null = null;
@@ -289,7 +326,8 @@ export const AgriProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return () => {
       cancelled = true;
       setWsConnected(false);
-      clearInterval(pollId);
+      window.clearInterval(pollId);
+      document.removeEventListener('visibilitychange', onVisibility);
       if (reconnectTimer !== null) clearTimeout(reconnectTimer);
       if (ws && ws.readyState < WebSocket.CLOSING) {
         ws.close();
@@ -488,43 +526,57 @@ export const AgriProvider: React.FC<{ children: React.ReactNode }> = ({ children
     await refreshLiveData();
   };
 
-  return (
-    <AgriContext.Provider
-      value={{
-        lang,
-        setLang,
-        user,
-        authLoading,
-        loginFarmer,
-        registerFarmer,
-        requestEmailOtp,
-        startPassword2FaLogin,
-        loginWithEmailOtp,
-        registerWithEmailOtp,
-        logoutFarmer,
-        wsConnected,
-        telemetry,
-        history,
-        zoneCrops,
-        updateZoneCrop,
-        settings,
-        updateSettings,
-        alerts,
-        markAlertRead,
-        irrigationLogs,
-        soilTests,
-        addSoilTest,
-        togglePumpManual,
-        resumeAutoMode,
-        pairedDevices,
-        pairDeviceByCode,
-        activeDeviceId,
-        refreshLiveData,
-      }}
-    >
-      {children}
-    </AgriContext.Provider>
+  const contextValue = useMemo<AgriContextValue>(
+    () => ({
+      lang,
+      setLang,
+      user,
+      authLoading,
+      loginFarmer,
+      registerFarmer,
+      requestEmailOtp,
+      startPassword2FaLogin,
+      loginWithEmailOtp,
+      registerWithEmailOtp,
+      logoutFarmer,
+      wsConnected,
+      telemetry,
+      history,
+      zoneCrops,
+      updateZoneCrop,
+      settings,
+      updateSettings,
+      alerts,
+      markAlertRead,
+      irrigationLogs,
+      soilTests,
+      addSoilTest,
+      togglePumpManual,
+      resumeAutoMode,
+      pairedDevices,
+      pairDeviceByCode,
+      activeDeviceId,
+      refreshLiveData,
+    }),
+    [
+      lang,
+      user,
+      authLoading,
+      wsConnected,
+      telemetry,
+      history,
+      zoneCrops,
+      settings,
+      alerts,
+      irrigationLogs,
+      soilTests,
+      pairedDevices,
+      activeDeviceId,
+      refreshLiveData,
+    ]
   );
+
+  return <AgriContext.Provider value={contextValue}>{children}</AgriContext.Provider>;
 };
 
 export function useAgri() {

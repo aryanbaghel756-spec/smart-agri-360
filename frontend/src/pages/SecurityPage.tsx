@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ShieldAlert, ShieldCheck } from 'lucide-react';
 import { useAgri } from '../context/AgriContext';
 
@@ -7,13 +7,21 @@ export const SecurityPage: React.FC = () => {
   const [cooldown, setCooldown] = useState(settings.pirCooldownSec);
   const [pirEnabled, setPirEnabled] = useState(settings.pirEnabled);
   const [savedMsg, setSavedMsg] = useState('');
+  const timerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    };
+  }, []);
 
   const motionAlerts = alerts.filter((a) => a.type === 'ANIMAL_MOTION');
 
   const handleSave = async () => {
     await updateSettings({ pirEnabled, pirCooldownSec: cooldown });
     setSavedMsg(lang === 'hi' ? 'सुरक्षा सेटिंग सेव हो गई' : 'PIR settings synced');
-    setTimeout(() => setSavedMsg(''), 3000);
+    if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    timerRef.current = window.setTimeout(() => setSavedMsg(''), 3000);
   };
 
   return (

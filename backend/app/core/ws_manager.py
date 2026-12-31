@@ -1,5 +1,6 @@
 import asyncio
 from collections import defaultdict
+import threading
 from typing import Any, Dict, Optional, Set
 
 from fastapi import WebSocket
@@ -9,6 +10,7 @@ class ConnectionManager:
     """Thread-safe WebSocket manager for pushing live device telemetry to authorized browsers."""
 
     def __init__(self) -> None:
+        self._lock = threading.Lock()
         self._connections: Dict[str, Set[WebSocket]] = defaultdict(set)
         self._loop: Optional[asyncio.AbstractEventLoop] = None
 
@@ -17,15 +19,20 @@ class ConnectionManager:
 
     async def connect(self, device_uid: str, websocket: WebSocket) -> None:
         await websocket.accept()
-        self._connections[device_uid].add(websocket)
+        with self._lock:
+            self._connections[device_uid].add(websocket)
 
     def disconnect(self, device_uid: str, websocket: WebSocket) -> None:
-        conns = self._connections.get(device_uid)
-        if conns and websocket in conns:
-            conns.remove(websocket)
+        with self._lock:
+            conns = self._connections.get(device_uid)
+            if conns and websocket in conns:
+                conns.remove(websocket)
+                if not conns:
+                    del self._connections[device_uid]
 
     async def broadcast(self, device_uid: str, payload: Dict[str, Any]) -> None:
-        conns = list(self._connections.get(device_uid, ()))
+        with self._lock:
+            conns = list(self._connections.get(device_uid, ()))
         for ws in conns:
             try:
                 await ws.send_json(payload)
@@ -34,7 +41,9 @@ class ConnectionManager:
 
     def broadcast_sync(self, device_uid: str, payload: Dict[str, Any]) -> None:
         """Called safely from sync endpoints or background COM6/MQTT threads."""
-        if not self._connections.get(device_uid) or self._loop is None:
+        with self._lock:
+            has_clients = bool(self._connections.get(device_uid))
+        if not has_clients or self._loop is None:
             return
         try:
             running = asyncio.get_running_loop()

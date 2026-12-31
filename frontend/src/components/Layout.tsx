@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   Activity,
@@ -37,28 +37,35 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
   const navigate = useNavigate();
   const location = useLocation();
 
-  const unreadCount = alerts.filter((a) => !a.read).length;
+  const unreadCount = useMemo(() => alerts.filter((a) => !a.read).length, [alerts]);
 
-  const navItems = [
-    { to: '/dashboard', label: lang === 'en' ? 'Overview' : t.nav.dashboard, icon: LayoutDashboard },
-    { to: '/soil', label: t.nav.soil, icon: Sprout },
-    { to: '/weather', label: t.nav.weather, icon: CloudSun },
-    { to: '/water', label: t.nav.water, icon: Waves },
-    { to: '/irrigation', label: t.nav.irrigation, icon: Power },
-    { to: '/security', label: t.nav.security, icon: ShieldAlert },
-    { to: '/soil-testing', label: t.nav.soilTesting, icon: FlaskConical },
-    { to: '/crops', label: t.nav.crops, icon: Leaf },
-    { to: '/crop-health', label: t.nav.cropHealth, icon: Stethoscope },
-    { to: '/analytics', label: t.nav.analytics, icon: Activity },
-    { to: '/alerts', label: t.nav.alerts, icon: Bell, badge: unreadCount },
-    { to: '/pairing', label: t.nav.pairing, icon: QrCode },
-    { to: '/settings', label: t.nav.settings, icon: Settings },
-    { to: '/help', label: t.nav.help, icon: HelpCircle },
-  ];
+  const navItems = useMemo(
+    () => [
+      { to: '/dashboard', label: lang === 'en' ? 'Overview' : t.nav.dashboard, icon: LayoutDashboard },
+      { to: '/soil', label: t.nav.soil, icon: Sprout },
+      { to: '/weather', label: t.nav.weather, icon: CloudSun },
+      { to: '/water', label: t.nav.water, icon: Waves },
+      { to: '/irrigation', label: t.nav.irrigation, icon: Power },
+      { to: '/security', label: t.nav.security, icon: ShieldAlert },
+      { to: '/soil-testing', label: t.nav.soilTesting, icon: FlaskConical },
+      { to: '/crops', label: t.nav.crops, icon: Leaf },
+      { to: '/crop-health', label: t.nav.cropHealth, icon: Stethoscope },
+      { to: '/analytics', label: t.nav.analytics, icon: Activity },
+      { to: '/alerts', label: t.nav.alerts, icon: Bell, badge: unreadCount },
+      { to: '/pairing', label: t.nav.pairing, icon: QrCode },
+      { to: '/settings', label: t.nav.settings, icon: Settings },
+      { to: '/help', label: t.nav.help, icon: HelpCircle },
+    ],
+    [lang, t, unreadCount]
+  );
 
-  const activeNav = navItems.find((n) => location.pathname.startsWith(n.to)) || navItems[0];
-  const filteredQuick = navItems.filter((n) =>
-    n.label.toLowerCase().includes(query.trim().toLowerCase())
+  const activeNav = useMemo(
+    () => navItems.find((n) => location.pathname.startsWith(n.to)) || navItems[0],
+    [navItems, location.pathname]
+  );
+  const filteredQuick = useMemo(
+    () => navItems.filter((n) => n.label.toLowerCase().includes(query.trim().toLowerCase())),
+    [navItems, query]
   );
 
   return (

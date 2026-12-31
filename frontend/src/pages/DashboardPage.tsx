@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
@@ -52,28 +52,31 @@ export const DashboardPage: React.FC = () => {
   const t = getT(lang);
   const [pumpMsg, setPumpMsg] = useState<string | null>(null);
 
-  const runPumpCommand = async (action: 'ON' | 'OFF' | 'AUTO') => {
-    setPumpMsg(null);
-    try {
-      if (action === 'AUTO') {
-        await resumeAutoMode();
-        setPumpMsg(lang === 'hi' ? 'ऑटो Pulse-Soak मोड सक्रिय' : 'Resumed Auto Pulse-Soak mode');
-      } else {
-        await togglePumpManual(action === 'ON');
-        setPumpMsg(
-          action === 'ON'
-            ? lang === 'hi'
-              ? 'मैनुअल ओवरराइड: पंप चालू'
-              : 'Manual override sent: Pump ON'
-            : lang === 'hi'
-              ? 'मैनुअल ओवरराइड: पंप बंद'
-              : 'Manual override sent: Pump OFF'
-        );
+  const runPumpCommand = useCallback(
+    async (action: 'ON' | 'OFF' | 'AUTO') => {
+      setPumpMsg(null);
+      try {
+        if (action === 'AUTO') {
+          await resumeAutoMode();
+          setPumpMsg(lang === 'hi' ? 'ऑटो Pulse-Soak मोड सक्रिय' : 'Resumed Auto Pulse-Soak mode');
+        } else {
+          await togglePumpManual(action === 'ON');
+          setPumpMsg(
+            action === 'ON'
+              ? lang === 'hi'
+                ? 'मैनुअल ओवरराइड: पंप चालू'
+                : 'Manual override sent: Pump ON'
+              : lang === 'hi'
+                ? 'मैनुअल ओवरराइड: पंप बंद'
+                : 'Manual override sent: Pump OFF'
+          );
+        }
+      } catch (err) {
+        setPumpMsg(err instanceof Error ? err.message : 'Command failed');
       }
-    } catch (err) {
-      setPumpMsg(err instanceof Error ? err.message : 'Command failed');
-    }
-  };
+    },
+    [lang, resumeAutoMode, togglePumpManual]
+  );
 
   const isDryA = telemetry.soilZoneA < settings.zoneAMinMoisture;
   const lowTank = telemetry.waterLevel < settings.minWaterLevelPct;
@@ -87,11 +90,15 @@ export const DashboardPage: React.FC = () => {
 
   const moodInfo = MOOD_META[telemetry.plantMood];
 
-  const todayLabel = new Intl.DateTimeFormat(lang === 'hi' ? 'hi-IN' : 'en-US', {
-    weekday: 'long',
-    month: 'long',
-    day: 'numeric',
-  }).format(new Date());
+  const todayLabel = useMemo(
+    () =>
+      new Intl.DateTimeFormat(lang === 'hi' ? 'hi-IN' : 'en-US', {
+        weekday: 'long',
+        month: 'long',
+        day: 'numeric',
+      }).format(new Date()),
+    [lang]
+  );
 
   const hour = new Date().getHours();
   const greeting =
@@ -117,7 +124,8 @@ export const DashboardPage: React.FC = () => {
     Math.max(hydratedSlots, Math.round((settings.zoneATargetMoisture / 100) * totalSlots))
   );
 
-  const sensorRows = [
+  const sensorRows = useMemo(
+    () => [
     {
       id: 'GPIO 34',
       name: lang === 'hi' ? 'ज़ोन A मिट्टी' : 'Zone A · Soil',
@@ -257,7 +265,9 @@ export const DashboardPage: React.FC = () => {
       icon: ShieldAlert,
       iconBg: telemetry.animalMotion ? 'bg-rose-50 text-rose-600' : 'bg-slate-100 text-slate-700',
     },
-  ];
+  ],
+    [lang, zoneACropName, settings.zoneATargetMoisture, settings.minWaterLevelPct, isDryA, lowTank, telemetry]
+  );
 
   const queueItems: {
     id: string;
