@@ -483,3 +483,38 @@ def test_database_url_normalization_and_env_farmer_seed(client: TestClient, monk
     )
     assert login.status_code == 200, login.text
     assert login.json()["user"]["full_name"] == "Demo Kisan"
+
+
+def test_farmer_username_and_name_login(client: TestClient):
+    from app.main import _ensure_safe_migrations
+
+    _ensure_safe_migrations()
+    reg = client.post(
+        "/api/v1/auth/register",
+        json={
+            "full_name": "Neeraj Kumar",
+            "username": "neeraj_kisan",
+            "phone": "9876511122",
+            "password": "1234",
+            "farm_name": "Green Valley",
+            "location": "UP",
+            "preferred_lang": "hi",
+        },
+    )
+    assert reg.status_code == 201, reg.text
+    assert reg.json()["user"]["username"] == "neeraj_kisan"
+
+    # Login with farmer username
+    by_uname = client.post(
+        "/api/v1/auth/login",
+        json={"phone": "neeraj_kisan", "password": "1234"},
+    )
+    assert by_uname.status_code == 200, by_uname.text
+    assert by_uname.json()["user"]["phone"] == "+919876511122"
+
+    # Login with unique full_name
+    by_name = client.post(
+        "/api/v1/auth/login",
+        json={"phone": "Neeraj Kumar", "password": "1234"},
+    )
+    assert by_name.status_code == 200, by_name.text

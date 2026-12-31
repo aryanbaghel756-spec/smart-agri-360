@@ -2,6 +2,12 @@ import React, { createContext, useCallback, useContext, useEffect, useState } fr
 import { INITIAL_SETTINGS, INITIAL_ZONE_CROPS } from '../data/demoData';
 import { apiRequest, getApiBaseUrl, getAuthToken, setAuthToken } from '../services/api';
 import {
+  getSavedAccount,
+  markSessionBiometricUnlocked,
+  persistCredentialsForBiometric,
+  saveAccountProfile,
+} from '../services/biometricAuth';
+import {
   AlertItem,
   DeviceSettingsState,
   HistoricalPoint,
@@ -15,6 +21,7 @@ import {
 export interface FarmerUser {
   id: string;
   name: string;
+  username?: string | null;
   phone: string;
   email?: string | null;
   farmId: string;
@@ -35,6 +42,7 @@ export interface Password2FaStartResult extends OtpRequestResult {
 
 interface RegisterPayload {
   name: string;
+  username?: string;
   phone: string;
   email?: string;
   password: string;
@@ -50,6 +58,7 @@ interface RegisterWithOtpPayload extends RegisterPayload {
 interface AuthApiUser {
   id: string;
   full_name: string;
+  username?: string | null;
   phone: string;
   email?: string | null;
   preferred_lang: Language;
@@ -126,6 +135,7 @@ function toFarmerUser(u: AuthApiUser): FarmerUser {
   return {
     id: u.id,
     name: u.full_name,
+    username: u.username,
     phone: u.phone,
     email: u.email,
     farmId: u.farm_id,
@@ -176,7 +186,7 @@ export const AgriProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, []);
 
-  // Verify existing JWT token on initial page load (zero auto-login bypass)
+  // Verify existing JWT token on initial page load (preserves saved mobile session on transient cold-start)
   useEffect(() => {
     const token = getAuthToken();
     if (!token) {
@@ -188,11 +198,21 @@ export const AgriProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const loggedUser = toFarmerUser(me);
         setUser(loggedUser);
         setLang(me.preferred_lang || 'en');
+        const prevSaved = getSavedAccount();
+        saveAccountProfile({
+          name: loggedUser.name,
+          username: loggedUser.username,
+          phone: loggedUser.phone,
+          farmName: loggedUser.farmName,
+          location: loggedUser.location,
+          biometricEnabled: prevSaved?.biometricEnabled ?? false,
+        });
         await loadBootstrapFromBackend(loggedUser);
       })
       .catch(() => {
-        setAuthToken(null);
-        setUser(null);
+        if (!getAuthToken()) {
+          setUser(null);
+        }
       })
       .finally(() => setAuthLoading(false));
   }, [loadBootstrapFromBackend]);
@@ -277,11 +297,34 @@ export const AgriProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, [user, activeDeviceId, refreshLiveData]);
 
-  const applyAuthenticatedSession = async (res: { access_token: string; user: AuthApiUser }) => {
+  const applyAuthenticatedSession = async (
+    res: { access_token: string; user: AuthApiUser },
+    credentialSecret?: { identifier: string; password: string }
+  ) => {
     setAuthToken(res.access_token);
+    markSessionBiometricUnlocked(true);
     const loggedUser = toFarmerUser(res.user);
     setUser(loggedUser);
     setLang(res.user.preferred_lang || 'en');
+    if (credentialSecret) {
+      await persistCredentialsForBiometric(credentialSecret.identifier, credentialSecret.password, {
+        name: loggedUser.name,
+        username: loggedUser.username,
+        phone: loggedUser.phone,
+        farmName: loggedUser.farmName,
+        location: loggedUser.location,
+      });
+    } else {
+      const prevSaved = getSavedAccount();
+      saveAccountProfile({
+        name: loggedUser.name,
+        username: loggedUser.username,
+        phone: loggedUser.phone,
+        farmName: loggedUser.farmName,
+        location: loggedUser.location,
+        biometricEnabled: prevSaved?.biometricEnabled ?? false,
+      });
+    }
     await loadBootstrapFromBackend(loggedUser);
   };
 
@@ -317,6 +360,7 @@ export const AgriProvider: React.FC<{ children: React.ReactNode }> = ({ children
         method: 'POST',
         body: JSON.stringify({
           full_name: data.name,
+          username: data.username || null,
           phone: data.phone,
           email: data.email,
           password: data.password,
@@ -327,7 +371,10 @@ export const AgriProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }),
       }
     );
-    await applyAuthenticatedSession(res);
+    await applyAuthenticatedSession(res, {
+      identifier: data.username?.trim() || data.phone,
+      password: data.password,
+    });
   };
 
   const loginFarmer = async (phone: string, password: string) => {
@@ -335,7 +382,7 @@ export const AgriProvider: React.FC<{ children: React.ReactNode }> = ({ children
       method: 'POST',
       body: JSON.stringify({ phone, password }),
     });
-    await applyAuthenticatedSession(res);
+    await applyAuthenticatedSession(res, { identifier: phone, password });
   };
 
   const registerFarmer = async (data: RegisterPayload) => {
@@ -343,6 +390,7 @@ export const AgriProvider: React.FC<{ children: React.ReactNode }> = ({ children
       method: 'POST',
       body: JSON.stringify({
         full_name: data.name,
+        username: data.username || null,
         phone: data.phone,
         email: data.email || null,
         password: data.password,
@@ -351,10 +399,15 @@ export const AgriProvider: React.FC<{ children: React.ReactNode }> = ({ children
         preferred_lang: lang,
       }),
     });
-    await applyAuthenticatedSession(res);
+    await applyAuthenticatedSession(res, {
+      identifier: data.username?.trim() || data.phone,
+      password: data.password,
+    });
   };
 
   const logoutFarmer = () => {
+    // Keep saved farmer card & biometric preference intact; require PIN/Biometric on next sign-in
+    markSessionBiometricUnlocked(false);
     setAuthToken(null);
     setUser(null);
     setTelemetry(OFFLINE_TELEMETRY);

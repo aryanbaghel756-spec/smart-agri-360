@@ -1,7 +1,14 @@
-import React, { useState } from 'react';
-import { DownloadCloud, Server, Settings } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { DownloadCloud, Fingerprint, ScanFace, Server, Settings } from 'lucide-react';
 import { useAgri } from '../context/AgriContext';
 import { getApiBaseUrl, setApiBaseUrl } from '../services/api';
+import {
+  BiometricCapability,
+  getBiometricCapability,
+  getSavedAccount,
+  saveAccountProfile,
+  verifyBiometricIdentity,
+} from '../services/biometricAuth';
 import { checkAndApplyOtaUpdate } from '../services/otaUpdater';
 
 export const SettingsPage: React.FC = () => {
@@ -10,6 +17,13 @@ export const SettingsPage: React.FC = () => {
   const [serverUrl, setServerUrl] = useState(getApiBaseUrl());
   const [savedMsg, setSavedMsg] = useState('');
   const [otaStatus, setOtaStatus] = useState('');
+  const [bioCap, setBioCap] = useState<BiometricCapability | null>(null);
+  const [bioEnabled, setBioEnabled] = useState<boolean>(() => Boolean(getSavedAccount()?.biometricEnabled));
+  const [bioMsg, setBioMsg] = useState('');
+
+  useEffect(() => {
+    void getBiometricCapability().then(setBioCap);
+  }, []);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -155,6 +169,53 @@ export const SettingsPage: React.FC = () => {
           <p className="mt-1 text-[11px] text-slate-500">
             Use Cloud (Render) from anywhere, or Local PC IP when on the same Wi-Fi with USB ESP32.
           </p>
+        </div>
+
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
+                <Fingerprint className="h-4 w-4 text-emerald-700" />
+                <ScanFace className="h-4 w-4 text-sky-700" />
+                <span>App Biometric Lock (Fingerprint &amp; Face Unlock)</span>
+              </div>
+              <p className="mt-0.5 text-[11px] text-slate-500">
+                {bioCap?.isNative
+                  ? `Detected on device: ${bioCap.label}. Unlocks app directly without re-typing PIN.`
+                  : 'Available on the installed Android App (APK).'}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={async () => {
+                setBioMsg('');
+                const acct = getSavedAccount();
+                if (!acct) return;
+                if (!bioEnabled) {
+                  try {
+                    await verifyBiometricIdentity('auto', 'Verify Fingerprint or Face Lock to enable');
+                    saveAccountProfile({ ...acct, biometricEnabled: true });
+                    setBioEnabled(true);
+                    setBioMsg('Fingerprint & Face Lock enabled!');
+                  } catch (err) {
+                    setBioMsg(err instanceof Error ? err.message : 'Biometric test failed');
+                  }
+                } else {
+                  saveAccountProfile({ ...acct, biometricEnabled: false });
+                  setBioEnabled(false);
+                  setBioMsg('Biometric lock paused.');
+                }
+              }}
+              className={`rounded-xl px-3 py-1.5 text-xs font-bold transition ${
+                bioEnabled
+                  ? 'bg-emerald-700 text-white'
+                  : 'border border-slate-300 bg-white text-slate-700'
+              }`}
+            >
+              {bioEnabled ? 'Biometric Lock: ON' : 'Enable Biometric Lock'}
+            </button>
+          </div>
+          {bioMsg && <p className="mt-1.5 text-xs font-semibold text-emerald-700">{bioMsg}</p>}
         </div>
 
         <div className="flex flex-wrap items-center gap-3">

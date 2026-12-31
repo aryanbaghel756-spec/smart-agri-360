@@ -9,6 +9,7 @@ export const RegisterPage: React.FC = () => {
   const navigate = useNavigate();
 
   const [name, setName] = useState('');
+  const [username, setUsername] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [farmName, setFarmName] = useState('');
@@ -42,6 +43,7 @@ export const RegisterPage: React.FC = () => {
     try {
       await registerFarmer({
         name: name.trim(),
+        username: username.trim() || undefined,
         phone: phone.trim(),
         email: email.trim() || undefined,
         password,
@@ -86,9 +88,22 @@ export const RegisterPage: React.FC = () => {
             </label>
             <input
               type="text"
-              placeholder={lang === 'hi' ? 'जैसे: रमेश कुमार' : 'e.g. Aryan'}
+              placeholder={lang === 'hi' ? 'जैसे: रमेश कुमार' : 'e.g. Aryan Baghel'}
               value={name}
               onChange={(e) => setName(e.target.value)}
+              className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-medium focus:border-emerald-600 focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700">
+              {lang === 'hi' ? 'किसान यूज़रनेम (लॉगिन के लिए)' : 'Farmer Username (Easy Sign-In)'}
+            </label>
+            <input
+              type="text"
+              placeholder="e.g. aryan_kisan"
+              value={username}
+              onChange={(e) => setUsername(e.target.value.replace(/\s+/g, '_').toLowerCase())}
               className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-medium focus:border-emerald-600 focus:outline-none"
             />
           </div>

@@ -1,16 +1,40 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, KeyRound, Mail, Phone, ShieldCheck, Sprout } from 'lucide-react';
+import {
+  ArrowLeft,
+  Fingerprint,
+  KeyRound,
+  Mail,
+  ScanFace,
+  ShieldCheck,
+  Sprout,
+  User,
+  UserCheck,
+} from 'lucide-react';
 import { ServerSwitcher } from '../components/ServerSwitcher';
 import { useAgri } from '../context/AgriContext';
+import {
+  BiometricCapability,
+  clearSavedAccount,
+  getBiometricCapability,
+  getSavedAccount,
+  SavedFarmerAccount,
+  unlockSavedCredentialsWithBiometrics,
+} from '../services/biometricAuth';
 
 export const LoginPage: React.FC = () => {
   const { lang, loginFarmer, requestEmailOtp, loginWithEmailOtp } = useAgri();
   const navigate = useNavigate();
 
-  // Primary 1-step Phone + PIN/Password for effortless farmer access; optional Email OTP tab
+  const [savedAccount, setSavedAccount] = useState<SavedFarmerAccount | null>(() => getSavedAccount());
+  const [useSavedCard, setUseSavedCard] = useState<boolean>(() => Boolean(getSavedAccount()));
+  const [bioCap, setBioCap] = useState<BiometricCapability | null>(null);
+
   const [mode, setMode] = useState<'quick' | 'email_otp'>('quick');
-  const [identifier, setIdentifier] = useState('');
+  const [identifier, setIdentifier] = useState(() => {
+    const saved = getSavedAccount();
+    return saved ? saved.username || saved.phone : '';
+  });
   const [password, setPassword] = useState('');
 
   const [resolvedEmail, setResolvedEmail] = useState('');
@@ -24,6 +48,10 @@ export const LoginPage: React.FC = () => {
   const digitRefs = useRef<(HTMLInputElement | null)[]>([]);
 
   useEffect(() => {
+    void getBiometricCapability().then(setBioCap);
+  }, []);
+
+  useEffect(() => {
     if (cooldown <= 0) return;
     const id = window.setInterval(() => {
       setCooldown((c) => (c > 0 ? c - 1 : 0));
@@ -34,21 +62,42 @@ export const LoginPage: React.FC = () => {
   const handleQuickLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-    if (!identifier.trim() || password.length < 4) {
+    const loginId = useSavedCard && savedAccount ? savedAccount.username || savedAccount.phone : identifier.trim();
+    if (!loginId || password.length < 4) {
       setError(
         lang === 'hi'
-          ? 'कृपया मोबाइल नंबर और कम से कम 4-अंकों का PIN / पासवर्ड डालें'
-          : 'Enter your mobile number and at least 4-digit PIN / password'
+          ? 'कृपया किसान यूज़रनेम / मोबाइल नंबर और कम से कम 4-अंकों का PIN डालें'
+          : 'Enter Farmer Username / Mobile Number and at least 4-digit PIN'
       );
       return;
     }
 
     setSubmitting(true);
     try {
-      await loginFarmer(identifier.trim(), password);
+      await loginFarmer(loginId, password);
       navigate('/dashboard');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Login failed');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleBiometricLogin = async (biometricMode: 'fingerprint' | 'face') => {
+    setError('');
+    setSubmitting(true);
+    try {
+      const creds = await unlockSavedCredentialsWithBiometrics(biometricMode);
+      await loginFarmer(creds.username, creds.password);
+      navigate('/dashboard');
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : lang === 'hi'
+            ? 'बायोमेट्रिक अनलॉक नहीं हुआ — कृपया PIN डालकर लॉगिन करें।'
+            : 'Biometric unlock failed or cancelled. Please enter PIN.'
+      );
     } finally {
       setSubmitting(false);
     }
@@ -115,6 +164,7 @@ export const LoginPage: React.FC = () => {
       setError(lang === 'hi' ? '6 अंकों का OTP पूरा डालें' : 'Enter the complete 6-digit OTP');
       return;
     }
+
     setSubmitting(true);
     try {
       await loginWithEmailOtp(resolvedEmail, code);
@@ -126,9 +176,12 @@ export const LoginPage: React.FC = () => {
     }
   };
 
+  const showBiometrics =
+    Boolean(savedAccount) && (Boolean(savedAccount?.biometricEnabled) || Boolean(bioCap?.isNative));
+
   return (
     <div className="safe-top safe-bottom flex min-h-screen items-center justify-center bg-[#f7f8f7] px-4 py-6 sm:py-8">
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+      <div className="animate-modal-pop w-full max-w-md rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-700 text-white shadow-sm">
@@ -140,7 +193,7 @@ export const LoginPage: React.FC = () => {
               </h1>
               <p className="flex items-center gap-1 text-xs font-medium text-emerald-700">
                 <ShieldCheck className="h-3.5 w-3.5" />
-                Smart Agri 360 · Instant Access
+                Username · Biometric · PIN
               </p>
             </div>
           </div>
@@ -149,8 +202,79 @@ export const LoginPage: React.FC = () => {
           </Link>
         </div>
 
+        {/* Saved Farmer Account Card + Biometric Fingerprint & Face Lock */}
+        {useSavedCard && savedAccount && mode === 'quick' && (
+          <div className="mt-4 rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50/90 via-white to-sky-50/70 p-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-700 font-bold text-white">
+                  {savedAccount.name.slice(0, 1).toUpperCase()}
+                </div>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1 text-[10px] font-bold uppercase text-emerald-700">
+                    <UserCheck className="h-3 w-3" />
+                    {lang === 'hi' ? 'सेव किया गया खाता' : 'Saved Farmer Profile'}
+                  </div>
+                  <div className="truncate text-sm font-bold text-slate-900">{savedAccount.name}</div>
+                  <div className="truncate text-[11px] text-slate-500">
+                    {savedAccount.username ? `@${savedAccount.username} · ` : ''}
+                    {savedAccount.phone}
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setUseSavedCard(false);
+                  setIdentifier('');
+                  setPassword('');
+                }}
+                className="shrink-0 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-600 hover:text-rose-600"
+              >
+                {lang === 'hi' ? 'बदलें' : 'Switch'}
+              </button>
+            </div>
+
+            {showBiometrics && (
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  disabled={submitting}
+                  onClick={() => void handleBiometricLogin('fingerprint')}
+                  className="flex items-center justify-center gap-1.5 rounded-xl border border-emerald-300 bg-white py-2.5 text-xs font-bold text-emerald-800 shadow-sm transition active:scale-95 disabled:opacity-50"
+                >
+                  <Fingerprint className="h-4 w-4 text-emerald-700" />
+                  {lang === 'hi' ? 'फिंगरप्रिंट' : 'Fingerprint'}
+                </button>
+                <button
+                  type="button"
+                  disabled={submitting}
+                  onClick={() => void handleBiometricLogin('face')}
+                  className="flex items-center justify-center gap-1.5 rounded-xl border border-sky-300 bg-white py-2.5 text-xs font-bold text-sky-900 shadow-sm transition active:scale-95 disabled:opacity-50"
+                >
+                  <ScanFace className="h-4 w-4 text-sky-700" />
+                  {lang === 'hi' ? 'फेस लॉक' : 'Face Lock'}
+                </button>
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={() => {
+                clearSavedAccount();
+                setSavedAccount(null);
+                setUseSavedCard(false);
+                setIdentifier('');
+              }}
+              className="mt-2 block w-full text-right text-[10px] font-medium text-slate-400 hover:text-rose-600"
+            >
+              {lang === 'hi' ? 'सेव किया खाता हटाएं' : 'Forget saved account on this device'}
+            </button>
+          </div>
+        )}
+
         {/* Simple Login Switcher */}
-        <div className="mt-5 grid grid-cols-2 rounded-xl border border-slate-200 bg-slate-50 p-1">
+        <div className="mt-4 grid grid-cols-2 rounded-xl border border-slate-200 bg-slate-50 p-1">
           <button
             type="button"
             onClick={() => {
@@ -162,8 +286,8 @@ export const LoginPage: React.FC = () => {
               mode === 'quick' ? 'bg-white text-emerald-800 shadow-sm' : 'text-slate-500'
             }`}
           >
-            <Phone className="h-3.5 w-3.5" />
-            {lang === 'hi' ? 'नंबर + PIN लॉगिन' : 'Phone + PIN'}
+            <User className="h-3.5 w-3.5" />
+            {lang === 'hi' ? 'यूज़रनेम + PIN' : 'Username / Phone'}
           </button>
           <button
             type="button"
@@ -177,24 +301,28 @@ export const LoginPage: React.FC = () => {
             }`}
           >
             <Mail className="h-3.5 w-3.5" />
-            {lang === 'hi' ? 'Email OTP लॉगिन' : 'Email OTP'}
+            {lang === 'hi' ? 'Email OTP' : 'Email OTP'}
           </button>
         </div>
 
         {mode === 'quick' ? (
-          <form onSubmit={handleQuickLogin} className="mt-5 space-y-4">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700">
-                {lang === 'hi' ? 'मोबाइल नंबर (या ईमेल)' : 'Mobile Number (or Email)'}
-              </label>
-              <input
-                type="text"
-                placeholder="9876543210"
-                value={identifier}
-                onChange={(e) => setIdentifier(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:border-emerald-600 focus:outline-none"
-              />
-            </div>
+          <form onSubmit={handleQuickLogin} className="mt-4 space-y-3.5">
+            {(!useSavedCard || !savedAccount) && (
+              <div>
+                <label className="block text-xs font-semibold text-slate-700">
+                  {lang === 'hi'
+                    ? 'किसान यूज़रनेम / मोबाइल नंबर'
+                    : 'Farmer Username / Mobile Number'}
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. aryan_kisan or 9876543210"
+                  value={identifier}
+                  onChange={(e) => setIdentifier(e.target.value)}
+                  className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:border-emerald-600 focus:outline-none"
+                />
+              </div>
+            )}
 
             <div>
               <label className="block text-xs font-semibold text-slate-700">
@@ -222,22 +350,22 @@ export const LoginPage: React.FC = () => {
                   ? 'लॉगिन हो रहा है...'
                   : 'Signing In...'
                 : lang === 'hi'
-                  ? 'एक क्लिक में लॉगिन करें'
-                  : 'Sign In to Dashboard'}
+                  ? 'PIN से लॉगिन करें'
+                  : 'Sign In & Save Account'}
             </button>
           </form>
         ) : !otpSent ? (
           <form onSubmit={handleSendEmailOtp} className="mt-5 space-y-4">
             <div>
               <label className="block text-xs font-semibold text-slate-700">
-                {lang === 'hi' ? 'पंजीकृत ईमेल पता' : 'Registered Email Address'}
+                {lang === 'hi' ? 'रजिस्टर्ड Gmail / ईमेल' : 'Registered Gmail / Email'}
               </label>
               <input
                 type="email"
-                placeholder="name@gmail.com"
+                placeholder="farmer@gmail.com"
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:border-emerald-600 focus:outline-none"
+                className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-medium focus:border-emerald-600 focus:outline-none"
               />
             </div>
 
@@ -323,11 +451,10 @@ export const LoginPage: React.FC = () => {
         <p className="mt-5 border-t border-slate-100 pt-4 text-center text-xs text-slate-500">
           {lang === 'hi' ? 'नया किसान खाता बनाना है?' : 'New farmer?'}{' '}
           <Link to="/register" className="font-semibold text-emerald-700 hover:underline">
-            {lang === 'hi' ? 'सिर्फ नंबर से तुरंत रजिस्टर करें' : 'Quick Register (Phone + PIN)'}
+            {lang === 'hi' ? 'तुरंत रजिस्टर करें' : 'Quick Register (Username + Phone)'}
           </Link>
         </p>
 
-        {/* Mobile App Cloud / LAN Server Switcher */}
         <div className="mt-4">
           <ServerSwitcher compact />
         </div>

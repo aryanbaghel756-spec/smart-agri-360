@@ -1,4 +1,7 @@
+import re
+
 from fastapi import APIRouter, Depends, HTTPException, Request, status
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -32,10 +35,18 @@ from app.services.otp_service import (
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
 
+def _normalize_username(raw: str | None) -> str | None:
+    if not raw or not raw.strip():
+        return None
+    cleaned = re.sub(r"[^a-zA-Z0-9_.]", "", raw.strip().lstrip("@")).lower()
+    return cleaned or None
+
+
 def _build_user_profile(user: User, farm: Farm) -> UserProfileOut:
     return UserProfileOut(
         id=user.id,
         full_name=user.full_name,
+        username=user.username,
         phone=user.phone,
         email=user.email,
         preferred_lang=user.preferred_lang,
@@ -60,8 +71,22 @@ def _find_user_by_phone(db: Session, raw_phone: str) -> User | None:
 def _find_user_by_identifier(db: Session, identifier: str) -> User | None:
     cleaned = identifier.strip()
     if "@" in cleaned:
-        return db.query(User).filter(User.email == cleaned.lower()).first()
-    return _find_user_by_phone(db, cleaned)
+        by_email = db.query(User).filter(User.email == cleaned.lower()).first()
+        if by_email:
+            return by_email
+    uname = _normalize_username(cleaned)
+    if uname:
+        by_uname = db.query(User).filter(func.lower(User.username) == uname).first()
+        if by_uname:
+            return by_uname
+    by_phone = _find_user_by_phone(db, cleaned)
+    if by_phone:
+        return by_phone
+    # Support logging in with a unique registered farmer name if no username was set
+    name_matches = db.query(User).filter(func.lower(User.full_name) == cleaned.lower()).all()
+    if len(name_matches) == 1:
+        return name_matches[0]
+    return None
 
 
 def _ensure_primary_farm(db: Session, user: User) -> Farm:
@@ -175,10 +200,18 @@ def verify_email_otp_register(
             detail="An account with this mobile number already exists",
         )
 
+    norm_username = _normalize_username(payload.username)
+    if norm_username and db.query(User).filter(func.lower(User.username) == norm_username).first():
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="This Farmer Username is already taken",
+        )
+
     verify_and_consume_email_otp(norm_email, "register", payload.otp)
 
     user = User(
         full_name=payload.full_name.strip(),
+        username=norm_username,
         phone=norm_phone,
         email=norm_email,
         password_hash=hash_password(payload.password),
@@ -220,8 +253,16 @@ def register(payload: RegisterRequest, request: Request, db: Session = Depends(g
             detail="An account with this email address already exists",
         )
 
+    norm_username = _normalize_username(payload.username)
+    if norm_username and db.query(User).filter(func.lower(User.username) == norm_username).first():
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="This Farmer Username is already taken",
+        )
+
     user = User(
         full_name=payload.full_name.strip(),
+        username=norm_username,
         phone=norm_phone,
         email=norm_email,
         password_hash=hash_password(payload.password),

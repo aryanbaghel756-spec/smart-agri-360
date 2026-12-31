@@ -29,6 +29,7 @@ class User(Base):
 
     id = Column(String, primary_key=True, default=new_uuid)
     full_name = Column(String(120), nullable=False)
+    username = Column(String(60), unique=True, index=True, nullable=True)
     phone = Column(String(40), unique=True, index=True, nullable=False)
     email = Column(String(150), unique=True, nullable=True)
     password_hash = Column(String(255), nullable=False)

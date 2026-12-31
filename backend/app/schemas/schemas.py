@@ -5,6 +5,7 @@ from pydantic import BaseModel, Field
 
 class RegisterRequest(BaseModel):
     full_name: str = Field(min_length=2, max_length=120)
+    username: Optional[str] = Field(default=None, min_length=2, max_length=60)
     phone: str = Field(min_length=6, max_length=40)
     email: Optional[str] = Field(default=None, max_length=150)
     password: str = Field(min_length=4, max_length=128)
@@ -14,13 +15,14 @@ class RegisterRequest(BaseModel):
 
 
 class LoginRequest(BaseModel):
-    phone: str = Field(min_length=4, max_length=150)
+    phone: str = Field(min_length=2, max_length=150)
     password: str = Field(min_length=4, max_length=128)
 
 
 class UserProfileOut(BaseModel):
     id: str
     full_name: str
+    username: Optional[str] = None
     phone: str
     email: Optional[str] = None
     preferred_lang: str
