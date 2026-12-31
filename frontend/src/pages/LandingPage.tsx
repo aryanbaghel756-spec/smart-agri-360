@@ -77,7 +77,7 @@ export const LandingPage: React.FC = () => {
               <div className="flex items-center gap-1.5">
                 <span className="text-sm font-bold tracking-tight text-white">Smart Agri 360</span>
                 <span className="rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-bold text-slate-950">
-                  🎉 v1.0.11
+                  🎉 v1.0.12
                 </span>
               </div>
               <p className="text-[11px] font-medium text-emerald-200/90">
@@ -148,7 +148,7 @@ export const LandingPage: React.FC = () => {
                 </button>
               ) : (
                 <>
-                  {(saved?.biometricEnabled || bioCap?.isAvailable) && (
+                  {bioCap?.pluginInstalled && (saved?.biometricEnabled || bioCap?.isAvailable || bioCap?.deviceIsSecure) && (
                     <div className="mt-4 grid grid-cols-2 gap-2.5">
                       <button
                         type="button"
@@ -169,6 +169,14 @@ export const LandingPage: React.FC = () => {
                         <ScanFace className="h-5 w-5 text-sky-700" />
                         {lang === 'hi' ? 'फेस लॉक' : 'Face Lock'}
                       </button>
+                    </div>
+                  )}
+
+                  {bioCap?.isNative && !bioCap?.pluginInstalled && (
+                    <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-medium text-amber-800">
+                      {lang === 'hi'
+                        ? 'Fingerprint / Face Lock के लिए नया Android APK (v1.0.8+) इंस्टॉल करें — OTA अपडेट में native plugin नहीं आता।'
+                        : 'Install the latest Android APK (v1.0.8+) to enable Fingerprint & Face Lock — OTA updates cannot add native plugins.'}
                     </div>
                   )}
 

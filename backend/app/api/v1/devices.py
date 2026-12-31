@@ -248,6 +248,54 @@ def update_device_settings(
     return {"ok": True, "deviceId": device.device_uid}
 
 
+@router.get("/{device_uid}/zones")
+def get_zone_assignments(
+    device: Device = Depends(get_owned_device),
+    db: Session = Depends(get_db),
+):
+    rows = (
+        db.query(ZoneCropAssignment)
+        .filter(ZoneCropAssignment.device_id == device.id)
+        .order_by(ZoneCropAssignment.zone.asc())
+        .all()
+    )
+    if not rows:
+        zone_a = ZoneCropAssignment(
+            device_id=device.id,
+            zone="A",
+            crop_name_en="Money Plant",
+            crop_name_hi="मनी प्लांट",
+            growth_stage_en="Vegetative Growth",
+            growth_stage_hi="वानस्पतिक वृद्धि",
+            probe_connected=True,
+        )
+        zone_b = ZoneCropAssignment(
+            device_id=device.id,
+            zone="B",
+            crop_name_en="Wheat",
+            crop_name_hi="गेहूँ",
+            probe_connected=False,
+        )
+        db.add_all([zone_a, zone_b])
+        db.commit()
+        rows = [zone_a, zone_b]
+
+    return [
+        {
+            "zone": r.zone,
+            "cropNameEn": r.crop_name_en,
+            "cropNameHi": r.crop_name_hi,
+            "sowingDate": r.sowing_date or "",
+            "growthStageEn": r.growth_stage_en,
+            "growthStageHi": r.growth_stage_hi,
+            "minMoisture": r.min_moisture,
+            "targetMoisture": r.target_moisture,
+            "probeConnected": bool(r.probe_connected),
+        }
+        for r in rows
+    ]
+
+
 @router.put("/{device_uid}/zones/{zone}")
 def update_zone_assignment(
     zone: str,

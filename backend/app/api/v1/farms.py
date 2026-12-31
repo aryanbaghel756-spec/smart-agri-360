@@ -1,3 +1,5 @@
+import re
+
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from sqlalchemy import func
 from sqlalchemy.orm import Session
@@ -11,6 +13,7 @@ from app.models.models import (
     IrrigationLog,
     SensorReading,
     SoilTest,
+    ZoneCropAssignment,
 )
 from app.schemas.schemas import (
     CropHealthAnalyzeRequest,
@@ -164,6 +167,17 @@ def analyze_farm_crop_health(
     )
 
 
+def _split_plant_names(raw_name: str) -> tuple[str, str]:
+    """Split 'Money Plant (मनी प्लांट)' into clean (english_name, hindi_name)."""
+    cleaned = (raw_name or "").strip()
+    m = re.match(r"^([^()]+?)\s*\(([^()]+?)\)\s*$", cleaned)
+    if m:
+        en = m.group(1).strip()[:80]
+        hi = m.group(2).strip()[:80]
+        return en or cleaned[:80], hi or en
+    return cleaned[:80], cleaned[:80]
+
+
 @router.post("/{farm_id}/plant-scan")
 async def scan_farm_plant_photo(
     image: UploadFile = File(...),
@@ -202,13 +216,52 @@ async def scan_farm_plant_photo(
         if dev
         else None
     )
-    return scan_plant_from_image(
+    result = scan_plant_from_image(
         image_bytes=content,
         content_type=image.content_type or "image/jpeg",
         farm=farm,
         latest_soil=latest_soil,
         latest_reading=latest_reading,
     )
+
+    # Auto-update Zone A crop name whenever a real plant photo is identified
+    zone_a_updated = False
+    zone_a_name_en = None
+    zone_a_name_hi = None
+    plant_name = str(result.get("plant_name") or "").strip()
+    if (
+        dev is not None
+        and result.get("is_plant") is True
+        and plant_name
+        and plant_name.lower() not in ("unidentified plant", "unknown")
+    ):
+        en_name, hi_name = _split_plant_names(plant_name)
+        zone_row = (
+            db.query(ZoneCropAssignment)
+            .filter(ZoneCropAssignment.device_id == dev.id, ZoneCropAssignment.zone == "A")
+            .first()
+        )
+        if not zone_row:
+            zone_row = ZoneCropAssignment(
+                device_id=dev.id,
+                zone="A",
+                crop_name_en=en_name,
+                crop_name_hi=hi_name,
+                probe_connected=True,
+            )
+            db.add(zone_row)
+        else:
+            zone_row.crop_name_en = en_name
+            zone_row.crop_name_hi = hi_name
+        db.commit()
+        zone_a_updated = True
+        zone_a_name_en = en_name
+        zone_a_name_hi = hi_name
+
+    result["zone_a_updated"] = zone_a_updated
+    result["zone_a_name_en"] = zone_a_name_en
+    result["zone_a_name_hi"] = zone_a_name_hi
+    return result
 
 
 @router.get("/{farm_id}/analytics/summary")

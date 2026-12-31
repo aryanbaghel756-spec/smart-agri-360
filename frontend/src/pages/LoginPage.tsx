@@ -177,7 +177,9 @@ export const LoginPage: React.FC = () => {
   };
 
   const showBiometrics =
-    Boolean(savedAccount) && (Boolean(savedAccount?.biometricEnabled) || Boolean(bioCap?.isNative));
+    Boolean(savedAccount) &&
+    Boolean(bioCap?.pluginInstalled && (bioCap?.isAvailable || bioCap?.deviceIsSecure));
+  const needsNewApkForBio = Boolean(bioCap?.isNative && !bioCap?.pluginInstalled);
 
   return (
     <div className="safe-top safe-bottom flex min-h-screen items-center justify-center bg-[#f7f8f7] px-4 py-6 sm:py-8">
@@ -255,6 +257,14 @@ export const LoginPage: React.FC = () => {
                   <ScanFace className="h-4 w-4 text-sky-700" />
                   {lang === 'hi' ? 'फेस लॉक' : 'Face Lock'}
                 </button>
+              </div>
+            )}
+
+            {needsNewApkForBio && (
+              <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-medium text-amber-800">
+                {lang === 'hi'
+                  ? 'Fingerprint / Face Lock के लिए नया Android APK (v1.0.8+) इंस्टॉल करें — OTA अपडेट सिर्फ UI बदलता है।'
+                  : 'Fingerprint & Face Lock need the latest Android APK (v1.0.8+) — OTA updates only refresh the UI.'}
               </div>
             )}
 

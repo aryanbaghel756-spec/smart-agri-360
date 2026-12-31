@@ -16,11 +16,30 @@ export interface SavedFarmerAccount {
 
 export interface BiometricCapability {
   isNative: boolean;
+  pluginInstalled: boolean;
   isAvailable: boolean;
   supportsFingerprint: boolean;
   supportsFace: boolean;
   deviceIsSecure: boolean;
   label: string;
+}
+
+function isBiometricPluginInstalled(): boolean {
+  return Capacitor.isNativePlatform() && Capacitor.isPluginAvailable('NativeBiometric');
+}
+
+function isUserCancelError(err: unknown): boolean {
+  const rec = err && typeof err === 'object' ? (err as { code?: unknown; message?: unknown }) : {};
+  const code = String(rec.code ?? '');
+  const msg = String(rec.message ?? (err instanceof Error ? err.message : '')).toLowerCase();
+  return (
+    code === '10' ||
+    code === '13' ||
+    code === '16' ||
+    msg.includes('cancel') ||
+    msg.includes('negative') ||
+    msg.includes('dismiss')
+  );
 }
 
 export function getSavedAccount(): SavedFarmerAccount | null {
@@ -47,7 +66,7 @@ export function clearSavedAccount(): void {
   } catch {
     // Ignore
   }
-  if (Capacitor.isNativePlatform()) {
+  if (isBiometricPluginInstalled()) {
     void NativeBiometric.deleteCredentials({ server: BIOMETRIC_SERVER }).catch(() => undefined);
   }
 }
@@ -77,11 +96,23 @@ export async function getBiometricCapability(): Promise<BiometricCapability> {
   if (!Capacitor.isNativePlatform()) {
     return {
       isNative: false,
+      pluginInstalled: false,
       isAvailable: false,
       supportsFingerprint: false,
       supportsFace: false,
       deviceIsSecure: false,
       label: 'Web Browser',
+    };
+  }
+  if (!isBiometricPluginInstalled()) {
+    return {
+      isNative: true,
+      pluginInstalled: false,
+      isAvailable: false,
+      supportsFingerprint: false,
+      supportsFace: false,
+      deviceIsSecure: false,
+      label: 'New APK required (v1.0.8+)',
     };
   }
   try {
@@ -98,13 +129,14 @@ export async function getBiometricCapability(): Promise<BiometricCapability> {
       res.isAvailable &&
       (isMulti || t === BiometryType.FACE_AUTHENTICATION || t === BiometryType.FACE_ID);
 
-    let label = 'Device Lock';
+    let label = res.deviceIsSecure ? 'Device Screen Lock' : 'Not enrolled in phone Settings';
     if (supportsFingerprint && supportsFace) label = 'Fingerprint & Face Lock';
     else if (supportsFace) label = 'Face Unlock';
     else if (supportsFingerprint) label = 'Fingerprint Lock';
 
     return {
       isNative: true,
+      pluginInstalled: true,
       isAvailable: res.isAvailable,
       supportsFingerprint,
       supportsFace,
@@ -114,11 +146,12 @@ export async function getBiometricCapability(): Promise<BiometricCapability> {
   } catch {
     return {
       isNative: true,
+      pluginInstalled: false,
       isAvailable: false,
       supportsFingerprint: false,
       supportsFace: false,
       deviceIsSecure: false,
-      label: 'Unavailable',
+      label: 'Unavailable on this APK',
     };
   }
 }
@@ -129,7 +162,7 @@ export async function persistCredentialsForBiometric(
   account: Omit<SavedFarmerAccount, 'biometricEnabled'>
 ): Promise<boolean> {
   let biometricReady = false;
-  if (Capacitor.isNativePlatform()) {
+  if (isBiometricPluginInstalled()) {
     try {
       const cap = await getBiometricCapability();
       if (cap.isAvailable || cap.deviceIsSecure) {
@@ -155,38 +188,53 @@ export async function verifyBiometricIdentity(
   if (!Capacitor.isNativePlatform()) {
     throw new Error('Biometric lock works on the Android App.');
   }
+  if (!isBiometricPluginInstalled()) {
+    throw new Error(
+      'Biometric plugin missing in this APK. Install the latest Smart Agri 360 APK (v1.0.8+) — OTA updates cannot add native sensors.'
+    );
+  }
 
-  const allowedTypes: BiometryType[] =
-    mode === 'fingerprint'
-      ? [BiometryType.FINGERPRINT]
-      : mode === 'face'
-        ? [BiometryType.FACE_AUTHENTICATION]
-        : [BiometryType.FINGERPRINT, BiometryType.FACE_AUTHENTICATION];
+  const baseTitle =
+    mode === 'face'
+      ? 'Smart Agri 360 Face Unlock'
+      : mode === 'fingerprint'
+        ? 'Smart Agri 360 Fingerprint Lock'
+        : 'Smart Agri 360 Biometric Lock';
+
+  // For 'auto', omit allowedBiometryTypes so Android BiometricPrompt allows
+  // BOTH Fingerprint (Strong) and Face Unlock (Weak) + optional device PIN fallback.
+  const options =
+    mode === 'auto'
+      ? {
+          reason: 'Unlock Smart Agri 360',
+          title: baseTitle,
+          subtitle,
+          negativeButtonText: 'Use PIN Instead',
+          useFallback: true,
+          maxAttempts: 4,
+        }
+      : {
+          reason: 'Unlock Smart Agri 360',
+          title: baseTitle,
+          subtitle,
+          negativeButtonText: 'Use PIN Instead',
+          useFallback: false,
+          allowedBiometryTypes: [
+            mode === 'fingerprint' ? BiometryType.FINGERPRINT : BiometryType.FACE_AUTHENTICATION,
+          ],
+          maxAttempts: 4,
+        };
 
   try {
-    await NativeBiometric.verifyIdentity({
-      reason: 'Unlock Smart Agri 360',
-      title:
-        mode === 'face'
-          ? 'Smart Agri 360 Face Unlock'
-          : mode === 'fingerprint'
-            ? 'Smart Agri 360 Fingerprint Lock'
-            : 'Smart Agri 360 Biometric Lock',
-      subtitle,
-      negativeButtonText: 'Use PIN Instead',
-      useFallback: mode === 'auto',
-      allowedBiometryTypes: allowedTypes,
-      maxAttempts: 4,
-    });
+    await NativeBiometric.verifyIdentity(options);
   } catch (err) {
-    // On some Android phones Face/Fingerprint are grouped under general biometric prompt;
-    // retry once with unified biometric prompt + device credential fallback.
-    if (mode !== 'auto') {
+    // Do NOT re-prompt when the user explicitly tapped Cancel or "Use PIN Instead".
+    if (mode !== 'auto' && !isUserCancelError(err)) {
+      // Fallback to unified biometric + device credential prompt for OEMs that group sensors.
       await NativeBiometric.verifyIdentity({
         reason: 'Unlock Smart Agri 360',
         title: 'Biometric Unlock',
         subtitle,
-        negativeButtonText: 'Use PIN Instead',
         useFallback: true,
         maxAttempts: 4,
       });
@@ -199,6 +247,11 @@ export async function verifyBiometricIdentity(
 export async function unlockSavedCredentialsWithBiometrics(
   mode: 'fingerprint' | 'face' | 'auto' = 'auto'
 ): Promise<{ username: string; password: string }> {
+  if (!isBiometricPluginInstalled()) {
+    throw new Error(
+      'Biometric plugin missing in this APK. Please install the latest Smart Agri 360 APK (v1.0.8+).'
+    );
+  }
   await verifyBiometricIdentity(mode, 'Confirm Fingerprint or Face Lock to sign in');
   const creds = await NativeBiometric.getCredentials({ server: BIOMETRIC_SERVER });
   if (!creds?.username || !creds?.password) {

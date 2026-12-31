@@ -237,7 +237,7 @@ export const AgriProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const task = (async () => {
         try {
           const shouldFetchLatest = forceLatest || !wsConnectedRef.current;
-          const [latestRes, histRes, logsRes, alertsRes, soilRes, settingsRes] = await Promise.all([
+          const [latestRes, histRes, logsRes, alertsRes, soilRes, settingsRes, zonesRes] = await Promise.all([
             shouldFetchLatest
               ? apiRequest<TelemetrySnapshot>(`/devices/${activeDeviceId}/telemetry/latest`)
               : Promise.resolve(null),
@@ -246,6 +246,7 @@ export const AgriProvider: React.FC<{ children: React.ReactNode }> = ({ children
             apiRequest<AlertItem[]>('/alerts'),
             apiRequest<SoilTestRecord[]>(`/farms/${user.farmId}/soil-tests`),
             apiRequest<DeviceSettingsState>(`/devices/${activeDeviceId}/settings`),
+            apiRequest<ZoneCropProfile[]>(`/devices/${activeDeviceId}/zones`).catch(() => null),
           ]);
 
           if (latestRes) setTelemetry(latestRes);
@@ -254,6 +255,9 @@ export const AgriProvider: React.FC<{ children: React.ReactNode }> = ({ children
           setIfChanged(setAlerts, alertsRes);
           setIfChanged(setSoilTests, soilRes);
           setIfChanged(setSettings, settingsRes);
+          if (zonesRes && zonesRes.length > 0) {
+            setIfChanged(setZoneCrops, zonesRes);
+          }
         } catch {
           setTelemetry((prev) => ({
             ...prev,

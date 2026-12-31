@@ -52,6 +52,16 @@ def _ensure_safe_migrations() -> None:
                     "ON alerts (farm_id, alert_type, created_at)"
                 )
             )
+        if "zone_crop_assignments" in tables:
+            # Migrate old factory-default Tomato in Zone A to Money Plant without touching custom scanned crops
+            conn.execute(
+                text(
+                    "UPDATE zone_crop_assignments "
+                    "SET crop_name_en = 'Money Plant', crop_name_hi = 'मनी प्लांट', "
+                    "growth_stage_en = 'Vegetative Growth', growth_stage_hi = 'वानस्पतिक वृद्धि' "
+                    "WHERE zone = 'A' AND crop_name_en IN ('Tomato', 'Tomato (Pusa Ruby)')"
+                )
+            )
 
 
 @asynccontextmanager

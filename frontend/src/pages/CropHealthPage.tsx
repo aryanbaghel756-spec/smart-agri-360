@@ -33,6 +33,20 @@ interface PlantScanResult {
   chemical_or_expert_treatment: string[];
   preventive_tips: string[];
   reference_sources: string[];
+  zone_a_updated?: boolean;
+  zone_a_name_en?: string | null;
+  zone_a_name_hi?: string | null;
+}
+
+function splitPlantNames(rawName: string): { en: string; hi: string } {
+  const cleaned = rawName.trim();
+  const match = cleaned.match(/^([^()]+?)\s*\(([^()]+?)\)\s*$/);
+  if (match) {
+    const en = match[1].trim().slice(0, 80);
+    const hi = match[2].trim().slice(0, 80);
+    return { en: en || cleaned.slice(0, 80), hi: hi || en };
+  }
+  return { en: cleaned.slice(0, 80), hi: cleaned.slice(0, 80) };
 }
 
 const SYMPTOMS = [
@@ -44,7 +58,7 @@ const SYMPTOMS = [
 ];
 
 export const CropHealthPage: React.FC = () => {
-  const { lang, soilTests, telemetry, user } = useAgri();
+  const { lang, soilTests, telemetry, user, updateZoneCrop } = useAgri();
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [scanResult, setScanResult] = useState<PlantScanResult | null>(null);
@@ -166,6 +180,21 @@ export const CropHealthPage: React.FC = () => {
         body: formData,
       });
       setScanResult(res);
+      const rawName = (res.plant_name || '').trim();
+      if (
+        res.is_plant &&
+        rawName &&
+        !['unidentified plant', 'unknown'].includes(rawName.toLowerCase())
+      ) {
+        const parsed =
+          res.zone_a_name_en && res.zone_a_name_hi
+            ? { en: res.zone_a_name_en, hi: res.zone_a_name_hi }
+            : splitPlantNames(rawName);
+        await updateZoneCrop('A', {
+          cropNameEn: parsed.en,
+          cropNameHi: parsed.hi,
+        });
+      }
     } catch (err) {
       setScanError(err instanceof Error ? err.message : 'Plant scan failed');
     } finally {
@@ -331,6 +360,19 @@ export const CropHealthPage: React.FC = () => {
                   {scanResult.health_status}
                 </span>
               </div>
+
+              {scanResult.is_plant &&
+                scanResult.plant_name &&
+                !['unidentified plant', 'unknown'].includes(scanResult.plant_name.toLowerCase()) && (
+                  <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs font-semibold text-emerald-800">
+                    <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+                    <span>
+                      {lang === 'hi'
+                        ? `ज़ोन A अपडेट हो गया → ${scanResult.zone_a_name_hi || splitPlantNames(scanResult.plant_name).hi}`
+                        : `Zone A updated → ${scanResult.zone_a_name_en || splitPlantNames(scanResult.plant_name).en}`}
+                    </span>
+                  </div>
+                )}
 
               {/* Quick Crop Facts Grid */}
               <div className="grid gap-3 sm:grid-cols-3">

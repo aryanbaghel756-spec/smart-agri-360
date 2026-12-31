@@ -157,8 +157,10 @@ def seed_initial_data(db: Session) -> None:
             ZoneCropAssignment(
                 device_id=dev.id,
                 zone="A",
-                crop_name_en="Tomato",
-                crop_name_hi="टमाटर",
+                crop_name_en="Money Plant",
+                crop_name_hi="मनी प्लांट",
+                growth_stage_en="Vegetative Growth",
+                growth_stage_hi="वानस्पतिक वृद्धि",
                 probe_connected=True,
             )
         )

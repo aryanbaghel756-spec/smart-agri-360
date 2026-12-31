@@ -1,4 +1,4 @@
 {
-  "version": "1.0.11",
-  "notes": "New Year 2027 Edition (Fix): Reliable POSIX zip packaging, no-store cache headers, and fresh version to fix v1.0.10 download/install error."
+  "version": "1.0.12",
+  "notes": "Zone A updated to Money Plant + auto-updates from AI Camera Plant Doctor scans + Biometric auth plugin detection & prompt fixes."
 }

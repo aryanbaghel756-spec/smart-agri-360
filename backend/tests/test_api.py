@@ -184,6 +184,13 @@ def test_qr_pairing_idor_and_telemetry_flow(client: TestClient):
     assert soak.json()["pumpMode"] == "AUTO_SOAK"
     assert soak.json()["plantMood"] == "THIRSTY"
 
+    # Verify factory Zone A default is Money Plant
+    zones = client.get("/api/v1/devices/SA360-001/zones", headers=hdr_a)
+    assert zones.status_code == 200
+    zone_a = [z for z in zones.json() if z["zone"] == "A"][0]
+    assert zone_a["cropNameEn"] == "Money Plant"
+    assert zone_a["cropNameHi"] == "मनी प्लांट"
+
 
 def test_soil_crop_advisor_and_crop_health(client: TestClient):
     farmer = _register_and_login(client, "+919900000004", "passC123", "Farmer C")
@@ -450,6 +457,28 @@ def test_plant_scan_camera_upload_endpoint(client: TestClient, monkeypatch):
     assert data["plant_name"] == "Tomato (Tamatar)"
     assert data["infection_name"] == "Early Blight (Alternaria solani)"
     assert "Neem oil 3ml/L spray" in data["organic_solutions"]
+    assert data["zone_a_updated"] is False
+
+    # When farm owns a device (Farmer A owns SA360-001), scanning a plant auto-updates Zone A
+    farmer_a = client.post(
+        "/api/v1/auth/login",
+        json={"phone": "+919900000002", "password": "passA123"},
+    ).json()
+    hdr_a = {"Authorization": f"Bearer {farmer_a['access_token']}"}
+    farm_a_id = farmer_a["user"]["farm_id"]
+    scan_a = client.post(
+        f"/api/v1/farms/{farm_a_id}/plant-scan",
+        headers=hdr_a,
+        files={"image": ("moneyplant.jpg", b"\xff\xd8\xff\xe0fakejpegbytes", "image/jpeg")},
+    )
+    assert scan_a.status_code == 200, scan_a.text
+    assert scan_a.json()["zone_a_updated"] is True
+    assert scan_a.json()["zone_a_name_en"] == "Tomato"
+    assert scan_a.json()["zone_a_name_hi"] == "Tamatar"
+    zones_after = client.get("/api/v1/devices/SA360-001/zones", headers=hdr_a).json()
+    zone_a_after = [z for z in zones_after if z["zone"] == "A"][0]
+    assert zone_a_after["cropNameEn"] == "Tomato"
+    assert zone_a_after["cropNameHi"] == "Tamatar"
 
 
 def test_mobile_ota_manifest_endpoint(client: TestClient):

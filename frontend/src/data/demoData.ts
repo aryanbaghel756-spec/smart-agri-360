@@ -60,11 +60,11 @@ export const INITIAL_TELEMETRY: TelemetrySnapshot = {
 export const INITIAL_ZONE_CROPS: ZoneCropProfile[] = [
   {
     zone: 'A',
-    cropNameEn: 'Tomato (Pusa Ruby)',
-    cropNameHi: 'टमाटर (पूसा रूबी)',
+    cropNameEn: 'Money Plant',
+    cropNameHi: 'मनी प्लांट',
     sowingDate: '2026-10-20',
-    growthStageEn: 'Flowering & Fruit Set',
-    growthStageHi: 'फूल और फल अवस्था',
+    growthStageEn: 'Vegetative Growth',
+    growthStageHi: 'वानस्पतिक वृद्धि',
     minMoisture: 35,
     targetMoisture: 60,
     probeConnected: true,

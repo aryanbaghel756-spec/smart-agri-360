@@ -181,12 +181,15 @@ export const SettingsPage: React.FC = () => {
               </div>
               <p className="mt-0.5 text-[11px] text-slate-500">
                 {bioCap?.isNative
-                  ? `Detected on device: ${bioCap.label}. Unlocks app directly without re-typing PIN.`
-                  : 'Available on the installed Android App (APK).'}
+                  ? bioCap.pluginInstalled
+                    ? `Detected on device: ${bioCap.label}. Unlocks app directly without re-typing PIN.`
+                    : 'Your installed APK does not include the Biometric plugin. Install the new APK (v1.0.8+) to enable Fingerprint & Face Lock.'
+                  : 'Available on the installed Android App (APK v1.0.8+).'}
               </p>
             </div>
             <button
               type="button"
+              disabled={Boolean(bioCap?.isNative && !bioCap?.pluginInstalled)}
               onClick={async () => {
                 setBioMsg('');
                 const acct = getSavedAccount();
@@ -206,7 +209,7 @@ export const SettingsPage: React.FC = () => {
                   setBioMsg('Biometric lock paused.');
                 }
               }}
-              className={`rounded-xl px-3 py-1.5 text-xs font-bold transition ${
+              className={`rounded-xl px-3 py-1.5 text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-50 ${
                 bioEnabled
                   ? 'bg-emerald-700 text-white'
                   : 'border border-slate-300 bg-white text-slate-700'

@@ -86,7 +86,9 @@ export const DashboardPage: React.FC = () => {
     ? lang === 'hi'
       ? zoneACrop.cropNameHi
       : zoneACrop.cropNameEn
-    : 'Tomato';
+    : lang === 'hi'
+      ? 'मनी प्लांट'
+      : 'Money Plant';
 
   const moodInfo = MOOD_META[telemetry.plantMood];
 
