@@ -1,4 +1,4 @@
 {
-  "version": "1.0.8",
-  "notes": "Native App Welcome UI + Farmer Username + Saved Profile + Fingerprint & Face Lock!"
+  "version": "1.0.9",
+  "notes": "Single-letter farm/plot names supported + friendly signup error messages + speed & stability optimizations!"
 }

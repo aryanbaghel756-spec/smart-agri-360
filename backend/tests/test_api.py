@@ -587,3 +587,34 @@ def test_security_headers_analytics_summary_and_ai_edge_cases(client: TestClient
         )
         assert scan.status_code == 200, scan.text
         assert scan.json()["plant_name"] == "Wheat (Gehun)"
+
+    # 5. Single-character farm_name (e.g. Plot "A") registers cleanly & bad 422 returns readable text
+    short_farm = client.post(
+        "/api/v1/auth/register",
+        json={
+            "full_name": "Hitesh",
+            "username": "hitesh_kisan",
+            "phone": "7428703474",
+            "password": "123456",
+            "farm_name": "A",
+            "location": "GB, UP",
+            "preferred_lang": "en",
+        },
+    )
+    assert short_farm.status_code == 201, short_farm.text
+    assert short_farm.json()["user"]["farm_name"] == "A"
+
+    bad_pin = client.post(
+        "/api/v1/auth/register",
+        json={
+            "full_name": "Bad",
+            "phone": "9998887776",
+            "password": "12",
+            "farm_name": "A",
+            "location": "UP",
+            "preferred_lang": "en",
+        },
+    )
+    assert bad_pin.status_code == 422
+    assert isinstance(bad_pin.json()["detail"], str)
+    assert "Password" in bad_pin.json()["detail"]

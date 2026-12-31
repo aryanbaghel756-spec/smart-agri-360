@@ -2,8 +2,10 @@ import asyncio
 from contextlib import asynccontextmanager
 import logging
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, status
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from sqlalchemy import inspect, text
 
 from app.api.v1 import alerts, app_ota, auth, devices, farms, ws
@@ -112,6 +114,18 @@ app.include_router(devices.router, prefix="/api/v1")
 app.include_router(alerts.router, prefix="/api/v1")
 app.include_router(ws.router, prefix="/api/v1")
 app.include_router(app_ota.router, prefix="/api/v1")
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(_request: Request, exc: RequestValidationError):
+    parts = []
+    for err in exc.errors():
+        loc = [str(x) for x in err.get("loc", []) if x != "body"]
+        field = loc[-1].replace("_", " ").title() if loc else "Field"
+        msg = str(err.get("msg", "Invalid value"))
+        parts.append(f"{field}: {msg}")
+    detail = " | ".join(parts) if parts else "Please check your entered details."
+    return JSONResponse(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, content={"detail": detail})
 
 
 @app.get("/health")

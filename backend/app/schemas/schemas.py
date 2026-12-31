@@ -4,12 +4,12 @@ from pydantic import BaseModel, Field
 
 
 class RegisterRequest(BaseModel):
-    full_name: str = Field(min_length=2, max_length=120)
-    username: Optional[str] = Field(default=None, min_length=2, max_length=60)
+    full_name: str = Field(min_length=1, max_length=120)
+    username: Optional[str] = Field(default=None, min_length=1, max_length=60)
     phone: str = Field(min_length=6, max_length=40)
     email: Optional[str] = Field(default=None, max_length=150)
     password: str = Field(min_length=4, max_length=128)
-    farm_name: str = Field(min_length=2, max_length=120)
+    farm_name: str = Field(min_length=1, max_length=120)
     location: str = Field(default="India", max_length=160)
     preferred_lang: str = Field(default="en", pattern="^(en|hi)$")
 

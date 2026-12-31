@@ -96,6 +96,34 @@ async function fetchWithTimeout(
   }
 }
 
+function formatApiErrorDetail(detail: unknown, statusCode: number): string {
+  if (typeof detail === 'string' && detail.trim()) {
+    return detail;
+  }
+  if (Array.isArray(detail)) {
+    const messages = detail
+      .map((item) => {
+        if (typeof item === 'string') return item;
+        if (item && typeof item === 'object') {
+          const rec = item as { loc?: unknown[]; msg?: unknown };
+          const rawField = Array.isArray(rec.loc) ? rec.loc[rec.loc.length - 1] : '';
+          const field =
+            typeof rawField === 'string' && rawField !== 'body'
+              ? rawField.replace(/_/g, ' ')
+              : '';
+          const msg = typeof rec.msg === 'string' ? rec.msg : 'Invalid value';
+          return field ? `${field}: ${msg}` : msg;
+        }
+        return '';
+      })
+      .filter(Boolean);
+    if (messages.length > 0) {
+      return messages.join(' · ');
+    }
+  }
+  return `Request failed (HTTP ${statusCode})`;
+}
+
 export async function apiRequest<T>(
   path: string,
   options: RequestInit = {}
@@ -138,8 +166,7 @@ export async function apiRequest<T>(
         }
         const payload = await res.json().catch(() => ({}));
         if (!res.ok) {
-          const detail = payload?.detail || payload?.message || `HTTP ${res.status}`;
-          throw new Error(typeof detail === 'string' ? detail : JSON.stringify(detail));
+          throw new Error(formatApiErrorDetail(payload?.detail || payload?.message, res.status));
         }
         return payload as T;
       } catch (err) {
