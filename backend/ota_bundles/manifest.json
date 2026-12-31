@@ -1,5 +1,4 @@
 {
-    "updated_at":  "2026-12-31T11:13:20.8468218+05:30",
-    "version":  "1.0.10",
-    "notes":  "Happy New Year 2027 Edition: Replaced Christmas theme with golden confetti \u0026 stars, party-hat animated plant mascot, New Year greetings, and midnight-emerald-gold hero card."
+  "version": "1.0.11",
+  "notes": "New Year 2027 Edition (Fix): Reliable POSIX zip packaging, no-store cache headers, and fresh version to fix v1.0.10 download/install error."
 }

@@ -77,7 +77,7 @@ export const LandingPage: React.FC = () => {
               <div className="flex items-center gap-1.5">
                 <span className="text-sm font-bold tracking-tight text-white">Smart Agri 360</span>
                 <span className="rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-bold text-slate-950">
-                  🎉 v1.0.10
+                  🎉 v1.0.11
                 </span>
               </div>
               <p className="text-[11px] font-medium text-emerald-200/90">

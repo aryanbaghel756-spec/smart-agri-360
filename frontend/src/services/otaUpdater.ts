@@ -2,7 +2,7 @@ import { Capacitor, PluginListenerHandle } from '@capacitor/core';
 import { CapacitorUpdater } from '@capgo/capacitor-updater';
 import { CLOUD_API_BASE_URL, getApiBaseUrl } from './api';
 
-export const NATIVE_BASE_VERSION = '1.0.10';
+export const NATIVE_BASE_VERSION = '1.0.11';
 
 interface OtaManifestResponse {
   latest_version: string;
@@ -90,7 +90,7 @@ export async function checkOtaManifest(): Promise<AvailableOtaUpdate> {
     currentVersion,
     latestVersion: manifest.latest_version,
     notes: manifest.notes || 'Bug fixes and UI improvements.',
-    bundleUrl: `${origin}${manifest.bundle_path}?v=${encodeURIComponent(manifest.latest_version)}`,
+    bundleUrl: `${origin}${manifest.bundle_path}?v=${encodeURIComponent(manifest.latest_version)}${manifest.sha256 ? `&sha=${encodeURIComponent(manifest.sha256.slice(0, 8))}` : ''}`,
     sha256: manifest.sha256 || '',
     updateAvailable: manifest.update_available,
   };

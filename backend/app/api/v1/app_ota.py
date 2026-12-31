@@ -96,5 +96,5 @@ def download_ota_bundle():
         path=BUNDLE_PATH,
         media_type="application/zip",
         filename="smart-agri-360-ota.zip",
-        headers={"Cache-Control": "public, max-age=300"},
+        headers={"Cache-Control": "no-store"},
     )
